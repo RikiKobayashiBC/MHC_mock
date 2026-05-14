@@ -1,0 +1,1950 @@
+<!doctype html>
+<html lang="ja">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>業務ロジックマスタ管理画面</title>
+    <style>
+      :root {
+        --blue: #0078d4;
+        --blue-dark: #106ebe;
+        --blue-light: #deecf9;
+        --line: #e1dfdd;
+        --bg: #f3f2f1;
+        --panel: #ffffff;
+        --text: #323130;
+        --muted: #605e5c;
+        --danger: #d13438;
+        --danger-bg: #fde7e9;
+        --success: #107c10;
+        --success-bg: #dff6dd;
+        --warning: #797673;
+        --sp-blue: #0078d4;
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      body {
+        margin: 0;
+        font-family:
+          "Segoe UI", "Hiragino Kaku Gothic ProN", Meiryo, sans-serif;
+        background: var(--bg);
+        color: var(--text);
+        font-size: 14px;
+      }
+
+      .topbar {
+        position: relative;
+        background: #fff;
+        border-bottom: 2px solid #222;
+        padding: 14px 24px;
+        font-weight: bold;
+      }
+
+      .logout-btn {
+        position: absolute;
+        right: 24px;
+        top: 50%;
+        transform: translateY(-50%);
+      }
+
+      .shell {
+        padding: 16px;
+        max-width: 1200px;
+        margin: 0 auto;
+      }
+
+      .controls {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 12px;
+        font-size: 12px;
+        color: #666;
+        flex-wrap: wrap;
+        gap: 8px;
+      }
+
+      .btn {
+        border: 1px solid #c8c6c4;
+        background: #fff;
+        border-radius: 4px;
+        padding: 7px 14px;
+        font-size: 13px;
+        cursor: pointer;
+        transition: background 0.15s;
+      }
+      .btn:hover {
+        background: #f3f2f1;
+      }
+      .btn.primary {
+        background: var(--blue);
+        color: #fff;
+        border-color: var(--blue);
+      }
+      .btn.primary:hover {
+        background: var(--blue-dark);
+      }
+      .btn.danger {
+        background: var(--danger);
+        color: #fff;
+        border-color: var(--danger);
+      }
+      .btn.danger:hover {
+        background: #a4262c;
+      }
+
+      .btn-small {
+        border: 1px solid #c8c6c4;
+        background: #fff;
+        border-radius: 4px;
+        padding: 4px 10px;
+        font-size: 12px;
+        cursor: pointer;
+        transition: background 0.15s;
+        white-space: nowrap;
+      }
+      .btn-small:hover {
+        background: #f3f2f1;
+      }
+      .btn-small.danger {
+        color: var(--danger);
+        border-color: var(--danger);
+      }
+      .btn-small.danger:hover {
+        background: var(--danger-bg);
+      }
+      .btn-small.primary {
+        color: var(--blue);
+        border-color: var(--blue);
+      }
+      .btn-small.primary:hover {
+        background: var(--blue-light);
+      }
+
+      .toolbar {
+        margin-bottom: 12px;
+        padding: 12px;
+        border: 1px solid var(--line);
+        background: #fff;
+        border-radius: 6px;
+        display: flex;
+        gap: 10px;
+        flex-wrap: wrap;
+        align-items: center;
+      }
+
+      .title {
+        font-size: 20px;
+        font-weight: bold;
+        margin: 16px;
+      }
+
+      .input {
+        border: 1px solid #c8c6c4;
+        border-radius: 4px;
+        padding: 6px 10px;
+        font-size: 13px;
+        min-width: 200px;
+      }
+      .input:focus {
+        outline: none;
+        border-color: var(--blue);
+        box-shadow: 0 0 0 2px var(--blue-light);
+      }
+
+      .result-count {
+        font-size: 12px;
+        color: var(--muted);
+        margin-bottom: 8px;
+      }
+
+      .table-wrap {
+        border: 1px solid var(--line);
+        border-radius: 6px;
+        background: #fff;
+        overflow-x: auto;
+      }
+
+      table {
+        width: 100%;
+        border-collapse: collapse;
+        font-size: 13px;
+      }
+      thead tr {
+        background: #f3f2f1;
+      }
+      thead th {
+        padding: 10px 12px;
+        text-align: left;
+        font-weight: 600;
+        border-bottom: 1px solid var(--line);
+        white-space: nowrap;
+      }
+      tbody tr {
+        border-bottom: 1px solid var(--line);
+        transition: background 0.1s;
+      }
+      tbody tr:hover {
+        background: #fafafa;
+      }
+      tbody tr:last-child {
+        border-bottom: none;
+      }
+      td {
+        padding: 10px 12px;
+        vertical-align: middle;
+      }
+
+      .code-cell {
+        font-family: "Consolas", "Courier New", monospace;
+        font-size: 12px;
+        color: var(--muted);
+        white-space: nowrap;
+      }
+
+      .logic-cell {
+        font-size: 12px;
+        color: #333;
+        max-width: 280px;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+
+      .actions-cell {
+        display: flex;
+        gap: 6px;
+        white-space: nowrap;
+      }
+
+      .empty-state {
+        text-align: center;
+        padding: 40px;
+        color: var(--muted);
+        font-size: 13px;
+      }
+
+      .modal {
+        position: fixed;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+        background: rgba(0, 0, 0, 0.35);
+        display: none;
+        align-items: center;
+        justify-content: center;
+        z-index: 2000;
+        padding: 16px;
+      }
+      .modal.show {
+        display: flex;
+      }
+
+      .modal-content {
+        width: min(1500px, 96vw);
+        max-height: 92vh;
+        display: flex;
+        flex-direction: column;
+        padding: 0;
+        overflow: hidden;
+        background: #ffffff;
+        border-radius: 12px;
+      }
+
+      .modal-title {
+        padding: 20px 24px 12px;
+        flex-shrink: 0;
+        font-size: 16px;
+        font-weight: 700;
+        border-bottom: 1px solid var(--line);
+      }
+      .modal-body {
+        flex: 1;
+        overflow-y: auto;
+        padding: 20px 24px;
+      }
+
+      .logic-layout {
+        display: grid;
+        grid-template-columns: minmax(340px, 420px) 1fr;
+        gap: 20px;
+        align-items: start;
+      }
+
+      .logic-pane {
+        min-width: 0;
+      }
+      .logic-pane-left,
+      .logic-pane-right {
+        display: flex;
+        flex-direction: column;
+        gap: 16px;
+      }
+
+      .pane-box {
+        border: 1px solid var(--line);
+        border-radius: 6px;
+        background: #fafafa;
+        padding: 12px;
+      }
+      .pane-box-title {
+        font-size: 12px;
+        font-weight: 700;
+        color: var(--text);
+        margin-bottom: 10px;
+        padding-bottom: 6px;
+        border-bottom: 1px solid var(--line);
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+      }
+
+      .field {
+        margin-bottom: 14px;
+      }
+      .field:last-child {
+        margin-bottom: 0;
+      }
+      .field label {
+        display: block;
+        font-size: 12px;
+        font-weight: 600;
+        color: var(--muted);
+        margin-bottom: 4px;
+      }
+      .field label .required {
+        color: var(--danger);
+        margin-left: 3px;
+      }
+      .field input,
+      .field textarea,
+      .field select {
+        width: 100%;
+        padding: 8px 10px;
+        border: 1px solid #c8c6c4;
+        border-radius: 4px;
+        font-size: 13px;
+        font-family: inherit;
+        transition: border 0.15s;
+      }
+      .field input:focus,
+      .field textarea:focus,
+      .field select:focus {
+        outline: none;
+        border-color: var(--blue);
+        box-shadow: 0 0 0 2px var(--blue-light);
+      }
+      /* 読み取り専用コード表示 */
+      .field input[readonly] {
+        background: #f3f2f1;
+        color: var(--muted);
+        cursor: default;
+        font-family: "Consolas", "Courier New", monospace;
+      }
+      .field-hint {
+        font-size: 11px;
+        color: var(--muted);
+        margin-top: 4px;
+        line-height: 1.6;
+      }
+
+      .modal-actions {
+        flex-shrink: 0;
+        display: flex;
+        justify-content: flex-end;
+        gap: 10px;
+        padding: 14px 24px 18px;
+        background: #fff;
+        border-top: 1px solid var(--line);
+      }
+
+      .detail-row {
+        display: flex;
+        gap: 12px;
+        padding: 8px 0;
+        border-bottom: 1px solid var(--line);
+        font-size: 13px;
+      }
+      .detail-row:last-child {
+        border-bottom: none;
+      }
+      .detail-label {
+        font-weight: 600;
+        color: var(--muted);
+        min-width: 130px;
+        font-size: 12px;
+      }
+      .detail-value {
+        flex: 1;
+        word-break: break-all;
+      }
+      .detail-value.mono {
+        font-family: "Consolas", "Courier New", monospace;
+        font-size: 12px;
+        padding: 6px 8px;
+        border-radius: 4px;
+        white-space: pre-wrap;
+      }
+
+      .delete-warning {
+        background: var(--danger-bg);
+        border: 1px solid #f1bfc5;
+        border-radius: 6px;
+        padding: 12px;
+        margin-bottom: 16px;
+        font-size: 13px;
+        line-height: 1.6;
+      }
+      .delete-warning strong {
+        color: var(--danger);
+      }
+
+      #toast {
+        position: fixed;
+        bottom: 24px;
+        right: 24px;
+        background: #323130;
+        color: #fff;
+        padding: 10px 18px;
+        border-radius: 6px;
+        font-size: 13px;
+        opacity: 0;
+        transform: translateY(10px);
+        transition: all 0.3s;
+        z-index: 9999;
+        pointer-events: none;
+      }
+      #toast.show {
+        opacity: 1;
+        transform: translateY(0);
+      }
+      #toast.success {
+        background: var(--success);
+      }
+      #toast.danger {
+        background: var(--danger);
+      }
+
+      .step-list {
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+      }
+
+      .step-card {
+        border: 1px solid var(--line);
+        border-radius: 8px;
+        background: #fff;
+        padding: 14px 14px 14px 14px;
+        position: relative;
+      }
+
+      .step-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 12px;
+      }
+
+      .step-title {
+        font-size: 14px;
+        font-weight: 700;
+      }
+
+      .step-badge {
+        display: inline-block;
+        font-size: 10px;
+        font-weight: 700;
+        padding: 3px 10px;
+        border-radius: 999px;
+        color: white;
+        margin-right: 8px;
+      }
+      .step-badge.aggregate {
+        background: #2563eb;
+      }
+      .step-badge.formula {
+        background: #7c3aed;
+      }
+      .step-badge.total {
+        background: #059669;
+      }
+
+      .step-delete-btn {
+        border: none;
+        background: transparent;
+        color: #bbb;
+        cursor: pointer;
+        font-size: 20px;
+        line-height: 1;
+        padding: 0 4px;
+      }
+      .step-delete-btn:hover {
+        color: var(--danger);
+      }
+
+      .step-form-grid {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 10px;
+      }
+      .step-form-grid .full {
+        grid-column: span 2;
+      }
+
+      .step-field label {
+        display: block;
+        font-size: 11px;
+        color: var(--muted);
+        font-weight: 600;
+        margin-bottom: 4px;
+      }
+      .step-field select,
+      .step-field input {
+        width: 100%;
+        border: 1px solid #c8c6c4;
+        border-radius: 4px;
+        padding: 6px 8px;
+        font-size: 13px;
+        font-family: inherit;
+        background: #fff;
+      }
+      .step-field select:focus,
+      .step-field input:focus {
+        outline: none;
+        border-color: var(--blue);
+        box-shadow: 0 0 0 2px var(--blue-light);
+      }
+
+      /* 全体プレビューエリア */
+      .logic-summary {
+        margin-top: 14px;
+        padding: 14px;
+        border: 1px solid #c5daf5;
+        border-radius: 8px;
+        background: #f5f9ff;
+        font-size: 13px;
+        line-height: 1.9;
+        color: var(--text);
+        white-space: pre-wrap;
+      }
+
+      .where-empty {
+        font-size: 12px;
+        color: var(--muted);
+        text-align: center;
+        padding: 16px 8px;
+        background: #fff;
+        border-radius: 4px;
+        border: 1px dashed #c8c6c4;
+      }
+
+      @media (max-width: 1100px) {
+        .logic-layout {
+          grid-template-columns: 1fr;
+        }
+      }
+      @media (max-width: 600px) {
+        .logic-cell {
+          max-width: 120px;
+        }
+        .step-form-grid {
+          grid-template-columns: 1fr;
+        }
+        .step-form-grid .full {
+          grid-column: span 1;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="topbar">
+      経理部業務管理システム
+
+      <button class="btn logout-btn" onclick="location.href = 'login.html'">
+        ログアウト
+      </button>
+    </div>
+    <div class="title">業務ロジックマスタ管理画面</div>
+
+    <div class="shell">
+      <div class="controls">
+        <div id="deptLabel"></div>
+        <div
+          style="
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
+            justify-content: flex-end;
+          "
+        >
+          <button class="btn" onclick="location.href = 'business_select.html'">
+            ← 戻る
+          </button>
+          <button class="btn primary" onclick="openAdd()">
+            ＋ 業務ロジックを追加
+          </button>
+        </div>
+      </div>
+
+      <div class="toolbar">
+        <input
+          class="input"
+          id="searchInput"
+          placeholder="業務ロジックコード・業務名・処理ロジックで検索"
+          style="flex: 1"
+          onkeydown="handleSearchKey(event)"
+        />
+        <button class="btn" onclick="searchLogic()">検索</button>
+        <button class="btn" onclick="resetSearch()">リセット</button>
+      </div>
+
+      <div class="result-count" id="resultCount"></div>
+
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>業務ロジックコード</th>
+              <th>業務名</th>
+              <th>処理ロジック</th>
+              <th>使用データ</th>
+              <th>操作</th>
+            </tr>
+          </thead>
+          <tbody id="tableBody"></tbody>
+        </table>
+        <div id="emptyState" class="empty-state" style="display: none">
+          <div style="font-size: 32px; margin-bottom: 8px">📋</div>
+          <div>該当するデータがありません</div>
+          <div style="font-size: 11px; margin-top: 4px">
+            検索条件を変えるか、新しいロジックを追加してください
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+         モーダル① 追加・編集
+    ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ -->
+    <div id="editModal" class="modal">
+      <div class="modal-content">
+        <div class="modal-title" id="modalTitle">業務ロジック追加</div>
+        <div class="modal-body">
+          <div class="logic-layout">
+            <!-- 左ペイン -->
+            <div class="logic-pane logic-pane-left">
+              <!-- ★ 自動採番：読み取り専用表示 -->
+              <div class="field">
+                <label>業務ロジックコード</label>
+                <input
+                  type="text"
+                  id="fCode"
+                  readonly
+                  placeholder="自動採番されます"
+                />
+                <div class="field-hint">保存時に自動的に採番されます。</div>
+              </div>
+
+              <div class="field">
+                <label>業務名 <span class="required">*必須</span></label>
+                <select id="fName" onchange="handleBusinessChange()">
+                  <option value="">選択してください</option>
+                </select>
+              </div>
+
+              <div class="field" style="margin-bottom: 0">
+                <label>使用データ</label>
+                <div id="fileInputArea"></div>
+                <div style="display: flex; gap: 8px; margin-top: 8px">
+                  <button
+                    type="button"
+                    class="btn-small primary"
+                    onclick="addFileInput()"
+                  >
+                    ＋ 追加
+                  </button>
+                  <button
+                    type="button"
+                    class="btn-small danger"
+                    onclick="removeFileInput()"
+                  >
+                    削除
+                  </button>
+                </div>
+                <div class="field-hint">
+                  処理で使用するデータを選択してください。
+                </div>
+              </div>
+            </div>
+
+            <!-- 右ペイン -->
+            <div class="logic-pane logic-pane-right">
+              <div class="pane-box">
+                <div class="pane-box-title">
+                  <span>処理ロジックの定義</span>
+                </div>
+
+                <!-- STEP一覧 -->
+                <div id="stepList" class="step-list"></div>
+
+                <!-- ステップ追加ボタン -->
+                <div
+                  style="
+                    display: flex;
+                    gap: 8px;
+                    margin-top: 14px;
+                    margin-bottom: 14px;
+                    flex-wrap: wrap;
+                  "
+                >
+                  <button
+                    type="button"
+                    class="btn-small primary"
+                    onclick="addAggregateStep()"
+                  >
+                    ＋ 集計
+                  </button>
+
+                  <button
+                    type="button"
+                    class="btn-small primary"
+                    onclick="addFormulaStep()"
+                  >
+                    ＋ 計算
+                  </button>
+
+                  <button
+                    type="button"
+                    class="btn-small primary"
+                    onclick="addTotalStep()"
+                  >
+                    ＋ 全体合計
+                  </button>
+                </div>
+
+                <!-- 全体ロジックプレビュー -->
+                <div id="generatedLogicPreview" class="logic-summary">
+                  ステップを追加すると、処理内容がここに表示されます
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="modal-actions">
+          <button class="btn" onclick="closeEditModal()">キャンセル</button>
+          <button class="btn primary" onclick="saveLogic()">保存</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- モーダル② 詳細表示 -->
+    <div id="detailModal" class="modal">
+      <div
+        class="modal-content"
+        style="
+          width: min(1000px, 92vw);
+          max-height: 90vh;
+          display: flex;
+          flex-direction: column;
+        "
+      >
+        <div
+          class="modal-title"
+          style="
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+          "
+        >
+          <span>業務ロジック詳細</span>
+
+          <button
+            type="button"
+            onclick="closeDetailModal()"
+            style="
+              border: none;
+              background: transparent;
+              font-size: 24px;
+              line-height: 1;
+              cursor: pointer;
+              color: #666;
+              padding: 0;
+            "
+            title="閉じる"
+          >
+            ×
+          </button>
+        </div>
+
+        <div
+          id="detailBody"
+          style="padding: 16px 24px; overflow-y: auto; flex: 1"
+        ></div>
+      </div>
+    </div>
+
+    <!-- モーダル③ 削除確認 -->
+    <div id="deleteModal" class="modal">
+      <div class="modal-content" style="max-width: 420px">
+        <div class="modal-title" style="color: var(--danger)">削除確認</div>
+        <div style="padding: 16px 24px">
+          <div class="delete-warning">
+            以下の業務ロジックを<strong>削除</strong>します。<br />
+            削除すると元に戻せません。本当によろしいですか？
+          </div>
+          <div style="font-size: 13px; margin-bottom: 8px">
+            <span style="color: var(--muted); font-size: 12px">コード：</span>
+            <strong id="deleteTargetCode"></strong>
+          </div>
+          <div style="font-size: 13px">
+            <span style="color: var(--muted); font-size: 12px">業務名：</span>
+            <strong id="deleteTargetName"></strong>
+          </div>
+        </div>
+        <div class="modal-actions">
+          <button class="btn" onclick="closeDeleteModal()">キャンセル</button>
+          <button class="btn danger" onclick="doDelete()">削除する</button>
+        </div>
+      </div>
+    </div>
+
+    <div id="toast"></div>
+
+    <script>
+      // ─────────────────────────────────────────────────────────────
+      //  マスタデータ
+      // ─────────────────────────────────────────────────────────────
+      let logicData = [
+        {
+          id: 1,
+          code: "GL-001",
+          name: "受領済事故保険金に対応する未払修繕費仕訳計上の自動化",
+
+          steps: [
+            {
+              id: 1,
+              type: "aggregate",
+              sourceType: "file",
+              input: "入金累計",
+              groupBy: "契約番号・再回",
+              target: "入金金額",
+              aggregate: "SUM",
+              output: "入金累計_集計",
+            },
+
+            {
+              id: 2,
+              type: "aggregate",
+              sourceType: "file",
+              input: "支払累計",
+              groupBy: "契約番号・再回",
+              target: "支払金額",
+              aggregate: "SUM",
+              output: "支払累計_集計",
+            },
+
+            {
+              id: 3,
+              type: "formula",
+              left: "支払累計_集計",
+              operator: "-",
+              right: "入金累計_集計",
+              output: "未払修繕費",
+            },
+
+            {
+              id: 4,
+              type: "total",
+              target: "未払修繕費",
+              output: "起票金額",
+            },
+          ],
+
+          compiledLogic: [
+            {
+              action: "aggregate",
+              sourceType: "file",
+              source: "入金累計",
+              groupKeys: ["契約番号・再回"],
+              valueColumn: "入金金額",
+              aggregateFunction: "sum",
+              resultName: "入金累計_集計",
+            },
+
+            {
+              action: "aggregate",
+              sourceType: "file",
+              source: "支払累計",
+              groupKeys: ["契約番号・再回"],
+              valueColumn: "支払金額",
+              aggregateFunction: "sum",
+              resultName: "支払累計_集計",
+            },
+
+            {
+              action: "formula",
+              left: "支払累計_集計",
+              operator: "-",
+              right: "入金累計_集計",
+              resultName: "未払修繕費",
+            },
+
+            {
+              action: "total",
+              target: "未払修繕費",
+              resultName: "起票金額",
+            },
+          ],
+
+          file: ["入金累計", "支払累計"],
+
+          logic:
+            "STEP1：入金累計 の「契約番号・再回」ごとに「入金金額」を合計（SUM）し、「入金累計_集計」を作成\n" +
+            "STEP2：支払累計 の「契約番号・再回」ごとに「支払金額」を合計（SUM）し、「支払累計_集計」を作成\n" +
+            "STEP3：「支払累計_集計」から「入金累計_集計」を引いた値を「未払修繕費」として計算\n" +
+            "STEP4：「未払修繕費」の全体合計を「起票金額」として算出",
+        },
+        {
+          id: 2,
+          code: "GL-002",
+          name: "仕入消費税計算",
+          steps: [],
+          compiledLogic: [],
+          file: ["仕入仕訳データ"],
+          logic: "（未設定）",
+        },
+      ];
+
+      const businessDefinitions = {
+        受領済事故保険金に対応する未払修繕費仕訳計上の自動化: [
+          "入金累計",
+          "支払累計",
+        ],
+        仕入消費税計算: ["仕入仕訳データ"],
+        テスト業務: ["テストファイル"],
+      };
+
+      const dataSourceDefinitions = {
+        入金累計: [
+          "作成日",
+          "会社名",
+          "処理日",
+          "回収管理部署",
+          "起票(契約管理)部署",
+          "勘定科目",
+          "取引日",
+          "伝票番号",
+          "入金先コード",
+          "入金先名",
+          "ユーザーコード",
+          "ユーザー名",
+          "契約番号・再回",
+          "入金金額",
+          "回収目的コード",
+          "回収目的名",
+          "入金番号",
+          "相殺番号",
+          "請求番号",
+        ],
+        支払累計: [
+          "作成日",
+          "会社名",
+          "仕訳処理日",
+          "支払勘定科目",
+          "支払方法",
+          "支払管理部署",
+          "支払日",
+          "支払先コード",
+          "支払先名称",
+          "契約担当部署",
+          "勘定科目",
+          "支払金額",
+          "消費税額等",
+          "端数調整額",
+          "先方負担手数料",
+          "支払先銀行",
+          "支払先支店",
+          "預金種別",
+          "口座番号",
+          "手形現物番号",
+          "契約番号・再回",
+          "バルク契約番号",
+          "消費税区分",
+          "支払番号",
+          "伝票番号",
+          "相殺番号",
+          "送付状番号",
+          "過剰入金番号",
+        ],
+        仕入仕訳データ: [
+          "仕訳日",
+          "取引先コード",
+          "取引先名",
+          "仕入金額",
+          "税区分",
+        ],
+        テストファイル: ["テスト項目1", "テスト項目2", "テスト項目3"],
+      };
+
+      // 集計方法の日本語ラベル
+      const AGGREGATE_LABELS = {
+        SUM: "合計（SUM）",
+        COUNT: "件数（COUNT）",
+        AVG: "平均（AVG）",
+        MAX: "最大値（MAX）",
+        MIN: "最小値（MIN）",
+      };
+
+      // 演算子の日本語ラベル
+      const OPERATOR_LABELS = {
+        "+": "＋",
+        "-": "－",
+        "*": "×",
+        "/": "÷",
+      };
+
+      // 演算子ごとのプレビュー文
+      function formulaPreviewText(left, op, right, output) {
+        const opMap = {
+          "+": `「${left}」と「${right}」を足した値を「${output}」として計算`,
+          "-": `「${left}」から「${right}」を引いた値を「${output}」として計算`,
+          "*": `「${left}」と「${right}」を掛けた値を「${output}」として計算`,
+          "/": `「${left}」を「${right}」で割った値を「${output}」として計算`,
+        };
+        return (
+          opMap[op] || `「${left}」${op}「${right}」を「${output}」として計算`
+        );
+      }
+
+      let deleteTargetId = null;
+      let editTargetId = null;
+      let nextId = Math.max(...logicData.map((d) => d.id), 0) + 1;
+      let fileInputCount = 0;
+      let currentSteps = [];
+      let nextStepId = 1;
+
+      // ─────────────────────────────────────────────────────────────
+      //  ★ 自動採番：コードプレフィックスは"GL-"固定、3桁ゼロ埋め
+      // ─────────────────────────────────────────────────────────────
+      function generateNextCode() {
+        const existing = logicData.map((d) => d.code);
+        let maxNum = 0;
+        existing.forEach((code) => {
+          const m = code.match(/^GL-(\d+)$/);
+          if (m) {
+            const n = parseInt(m[1], 10);
+            if (n > maxNum) maxNum = n;
+          }
+        });
+        return "GL-" + String(maxNum + 1).padStart(3, "0");
+      }
+
+      // ─────────────────────────────────────────────────────────────
+      //  ★ 現在選択中の使用データ（ファイル）一覧を返す
+      // ─────────────────────────────────────────────────────────────
+      function getSelectedFiles() {
+        return [...document.querySelectorAll(".file-input")]
+          .map((x) => x.value)
+          .filter(Boolean);
+      }
+
+      // ─────────────────────────────────────────────────────────────
+      //  初期化
+      // ─────────────────────────────────────────────────────────────
+      window.onload = function () {
+        renderTable(logicData);
+      };
+
+      // ─────────────────────────────────────────────────────────────
+      //  テーブル描画
+      // ─────────────────────────────────────────────────────────────
+      function renderTable(data) {
+        const tbody = document.getElementById("tableBody");
+        const empty = document.getElementById("emptyState");
+        const resultCount = document.getElementById("resultCount");
+
+        const totalCount = logicData.length;
+        const displayCount = data.length;
+
+        const keyword = document.getElementById("searchInput").value.trim();
+
+        if (keyword) {
+          resultCount.textContent = `全 ${totalCount} 件中 ${displayCount} 件表示`;
+        } else {
+          resultCount.textContent = `全 ${totalCount} 件`;
+        }
+
+        if (!data.length) {
+          tbody.innerHTML = "";
+          empty.style.display = "block";
+          return;
+        }
+        empty.style.display = "none";
+
+        tbody.innerHTML = data
+          .map(
+            (item) => `
+          <tr data-id="${item.id}">
+            <td class="code-cell">${esc(item.code)}</td>
+            <td>${esc(item.name)}</td>
+            <td>
+              <div class="logic-cell" title="${esc(buildLogicPreview(item.steps || []))}">
+                ${esc(buildLogicSummary(item.steps || []))}
+              </div>
+            </td>
+            <td>${esc(Array.isArray(item.file) ? item.file.join(", ") : item.file || "—")}</td>
+            <td>
+              <div class="actions-cell">
+                <button class="btn-small primary" onclick="openDetail(${item.id})">詳細</button>
+                <button class="btn-small" onclick="openEdit(${item.id})">編集</button>
+                <button class="btn-small danger" onclick="openDelete(${item.id})">削除</button>
+              </div>
+            </td>
+          </tr>`,
+          )
+          .join("");
+      }
+
+      // 一覧用の短い概要文
+      function buildLogicSummary(steps) {
+        if (!steps.length) return "（未設定）";
+        return steps
+          .map((s, i) => {
+            if (s.type === "aggregate") return `STEP${i + 1}:${s.output}を集計`;
+            if (s.type === "formula") {
+              const opLabel =
+                { "+": "＋", "-": "－", "*": "×", "/": "÷" }[s.operator] ||
+                s.operator ||
+                "?";
+              return `STEP${i + 1}:四則演算(${opLabel})→${s.output}`;
+            }
+            if (s.type === "total") return `STEP${i + 1}:全体合計→${s.output}`;
+            return "";
+          })
+          .join(" → ");
+      }
+
+      // ─────────────────────────────────────────────────────────────
+      //  検索
+      // ─────────────────────────────────────────────────────────────
+      function searchLogic() {
+        const kw = document
+          .getElementById("searchInput")
+          .value.toLowerCase()
+          .trim();
+        if (!kw) {
+          renderTable(logicData);
+          return;
+        }
+        renderTable(
+          logicData.filter(
+            (item) =>
+              item.code.toLowerCase().includes(kw) ||
+              item.name.toLowerCase().includes(kw) ||
+              (item.logic || "").toLowerCase().includes(kw) ||
+              (Array.isArray(item.file) ? item.file.join(",") : item.file || "")
+                .toLowerCase()
+                .includes(kw),
+          ),
+        );
+      }
+      function handleSearchKey(e) {
+        if (e.key === "Enter") {
+          e.preventDefault();
+          searchLogic();
+        }
+      }
+      function resetSearch() {
+        document.getElementById("searchInput").value = "";
+        renderTable(logicData);
+      }
+
+      // ─────────────────────────────────────────────────────────────
+      //  モーダル：追加
+      // ─────────────────────────────────────────────────────────────
+      function openAdd() {
+        editTargetId = null;
+        document.getElementById("modalTitle").textContent = "業務ロジック追加";
+        clearForm();
+        // ★ 新規追加時は次のコードをプレビュー表示
+        document.getElementById("fCode").value = generateNextCode();
+        initializeBusinessSelect();
+        document.getElementById("editModal").classList.add("show");
+        setTimeout(() => document.getElementById("fName").focus(), 100);
+      }
+
+      // ─────────────────────────────────────────────────────────────
+      //  モーダル：編集
+      // ─────────────────────────────────────────────────────────────
+      function openEdit(id) {
+        const item = logicData.find((d) => d.id === id);
+        if (!item) return;
+        editTargetId = id;
+        document.getElementById("modalTitle").textContent = "業務ロジック編集";
+
+        clearForm();
+        // ★ 編集時は既存コードを表示（読み取り専用）
+        document.getElementById("fCode").value = item.code;
+        initializeBusinessSelect(item.name);
+
+        // ファイル入力再構築
+        const area = document.getElementById("fileInputArea");
+        area.innerHTML = "";
+        fileInputCount = 0;
+        const files = Array.isArray(item.file) ? item.file : [item.file];
+        files.forEach((f) => addFileInput(f));
+
+        // ステップ復元
+        currentSteps = item.steps ? structuredClone(item.steps) : [];
+        renderSteps();
+
+        document.getElementById("editModal").classList.add("show");
+        setTimeout(() => document.getElementById("fName").focus(), 100);
+      }
+
+      function closeEditModal() {
+        document.getElementById("editModal").classList.remove("show");
+        clearForm();
+      }
+
+      // ─────────────────────────────────────────────────────────────
+      //  フォームクリア
+      // ─────────────────────────────────────────────────────────────
+      function clearForm() {
+        document.getElementById("fCode").value = "";
+        const area = document.getElementById("fileInputArea");
+        area.innerHTML = "";
+        fileInputCount = 0;
+        addFileInput();
+        initializeBusinessSelect();
+        currentSteps = [];
+        nextStepId = 1;
+        renderSteps();
+      }
+
+      // ─────────────────────────────────────────────────────────────
+      //  業務名プルダウン
+      // ─────────────────────────────────────────────────────────────
+      function initializeBusinessSelect(selected = "") {
+        const sel = document.getElementById("fName");
+        sel.innerHTML =
+          '<option value="">選択してください</option>' +
+          Object.keys(businessDefinitions)
+            .map(
+              (name) =>
+                `<option value="${esc(name)}" ${name === selected ? "selected" : ""}>${esc(name)}</option>`,
+            )
+            .join("");
+      }
+
+      function handleBusinessChange() {
+        const business = document.getElementById("fName").value;
+        const files = businessDefinitions[business] || [];
+        const area = document.getElementById("fileInputArea");
+        area.innerHTML = "";
+        fileInputCount = 0;
+        if (!files.length) {
+          addFileInput();
+        } else {
+          files.forEach((f) => addFileInput(f));
+        }
+        // ★ 業務名変更時にステップの集計データ選択肢も再描画
+        renderSteps();
+      }
+
+      // ─────────────────────────────────────────────────────────────
+      //  ファイル入力
+      // ─────────────────────────────────────────────────────────────
+      function addFileInput(value = "") {
+        fileInputCount++;
+        const business = document.getElementById("fName").value;
+        const files = businessDefinitions[business] || [];
+        const area = document.getElementById("fileInputArea");
+        const div = document.createElement("div");
+        div.style.marginBottom = "6px";
+        div.id = `fileRow_${fileInputCount}`;
+        div.innerHTML = `
+          <select class="input file-input" style="min-width:unset;width:100%;" onchange="onFileInputChange()">
+            <option value="">選択してください</option>
+            ${files
+              .map(
+                (f) =>
+                  `<option value="${esc(f)}" ${f === value ? "selected" : ""}>${esc(f)}</option>`,
+              )
+              .join("")}
+          </select>`;
+        area.appendChild(div);
+      }
+
+      function removeFileInput() {
+        const area = document.getElementById("fileInputArea");
+        if (area.children.length <= 1) return;
+        area.removeChild(area.lastElementChild);
+        // ★ ファイル削除時もステップを再描画
+        renderSteps();
+      }
+
+      // ★ 使用データ変更時にステップの選択肢を同期
+      function onFileInputChange() {
+        renderSteps();
+      }
+
+      // ─────────────────────────────────────────────────────────────
+      //  保存
+      // ─────────────────────────────────────────────────────────────
+      function saveLogic() {
+        const name = document.getElementById("fName").value.trim();
+        const file = getSelectedFiles();
+
+        if (!name) {
+          alert("業務名を入力してください。");
+          return;
+        }
+        if (!currentSteps.length) {
+          alert("ステップを1つ以上追加してください。");
+          return;
+        }
+        const logicText = buildLogicPreview(currentSteps);
+        const compiledLogic = compileLogic(currentSteps);
+
+        if (editTargetId) {
+          // 編集時はコードをそのまま維持
+          const idx = logicData.findIndex((d) => d.id === editTargetId);
+          if (idx !== -1) {
+            logicData[idx] = {
+              id: editTargetId,
+              code: logicData[idx].code,
+              name,
+              steps: structuredClone(currentSteps),
+              compiledLogic,
+              file,
+              logic: logicText,
+            };
+          }
+          showToast("✅ 業務ロジックを更新しました", "success");
+        } else {
+          // ★ 新規追加時は採番して確定
+          const newCode = generateNextCode();
+          logicData.push({
+            id: nextId++,
+            code: newCode,
+            name,
+            steps: structuredClone(currentSteps),
+            compiledLogic,
+            file,
+            logic: logicText,
+          });
+          showToast("✅ 業務ロジックを追加しました", "success");
+        }
+
+        closeEditModal();
+        renderTable(logicData);
+      }
+
+      // ─────────────────────────────────────────────────────────────
+      //  詳細モーダル
+      // ─────────────────────────────────────────────────────────────
+      function openDetail(id) {
+        const item = logicData.find((d) => d.id === id);
+        if (!item) return;
+
+        const stepsHtml =
+          (item.steps || [])
+            .map((s, idx) => {
+              if (s.type === "aggregate") {
+                return `STEP${idx + 1}：${esc(s.input)} の「${esc(s.groupBy)}」ごとに「${esc(s.target)}」を${AGGREGATE_LABELS[s.aggregate] || s.aggregate}し、「${esc(s.output)}」を作成`;
+              }
+              if (s.type === "formula") {
+                return (
+                  `STEP${idx + 1}：` +
+                  formulaPreviewText(
+                    esc(s.left),
+                    s.operator,
+                    esc(s.right),
+                    esc(s.output),
+                  )
+                );
+              }
+              if (s.type === "total") {
+                return `STEP${idx + 1}：「${esc(s.target)}」の全体合計を「${esc(s.output)}」として算出`;
+              }
+              return "";
+            })
+            .join("\n") || "（未設定）";
+
+        document.getElementById("detailBody").innerHTML = `
+          <div class="detail-row">
+            <div class="detail-label">業務ロジックコード</div>
+            <div class="detail-value mono">${esc(item.code)}</div>
+          </div>
+          <div class="detail-row">
+            <div class="detail-label">業務名</div>
+            <div class="detail-value">${esc(item.name)}</div>
+          </div>
+          <div class="detail-row">
+            <div class="detail-label">処理ロジック</div>
+            <div class="detail-value mono">${stepsHtml}</div>
+          </div>
+          <div class="detail-row">
+            <div class="detail-label">使用データ</div>
+            <div class="detail-value">${esc(Array.isArray(item.file) ? item.file.join(", ") : item.file || "（未設定）")}</div>
+          </div>
+          <div class="detail-row">
+            <div class="detail-label">システム実行用ロジック</div>
+            <div class="detail-value mono">${esc(
+              JSON.stringify(item.compiledLogic || [], null, 2),
+            )}</div>
+          </div>`;
+
+        document.getElementById("detailModal").classList.add("show");
+      }
+
+      function closeDetailModal() {
+        document.getElementById("detailModal").classList.remove("show");
+      }
+
+      // ─────────────────────────────────────────────────────────────
+      //  削除モーダル
+      // ─────────────────────────────────────────────────────────────
+      function openDelete(id) {
+        const item = logicData.find((d) => d.id === id);
+        if (!item) return;
+        deleteTargetId = id;
+        document.getElementById("deleteTargetCode").textContent = item.code;
+        document.getElementById("deleteTargetName").textContent = item.name;
+        document.getElementById("deleteModal").classList.add("show");
+      }
+      function closeDeleteModal() {
+        document.getElementById("deleteModal").classList.remove("show");
+        deleteTargetId = null;
+      }
+      function doDelete() {
+        if (!deleteTargetId) return;
+        logicData = logicData.filter((d) => d.id !== deleteTargetId);
+        closeDeleteModal();
+        renderTable(logicData);
+        showToast("🗑 業務ロジックを削除しました", "danger");
+      }
+
+      // ─────────────────────────────────────────────────────────────
+      //  ステップ追加（個別）
+      // ─────────────────────────────────────────────────────────────
+      function addAggregateStep() {
+        const business = document.getElementById("fName").value;
+        if (!business) {
+          alert("先に業務名を選択してください。");
+          return;
+        }
+
+        const files = getSelectedFiles();
+        if (!files.length) {
+          alert("使用ファイルが選択されていません。");
+          return;
+        }
+
+        const file = files[0];
+        const columns = dataSourceDefinitions[file] || [];
+
+        currentSteps.push({
+          id: nextStepId++,
+          type: "aggregate",
+          sourceType: "",
+          input: "",
+          groupBy: "",
+          target: "",
+          aggregate: "",
+          output: "",
+        });
+        renderSteps();
+      }
+
+      function addFormulaStep() {
+        const prevOutputs = currentSteps.map((s) => s.output).filter(Boolean);
+        currentSteps.push({
+          id: nextStepId++,
+          type: "formula",
+          left: "",
+          operator: "",
+          right: "",
+          output: "",
+        });
+        renderSteps();
+      }
+
+      function addTotalStep() {
+        const prevOutputs = currentSteps.map((s) => s.output).filter(Boolean);
+        currentSteps.push({
+          id: nextStepId++,
+          type: "total",
+          target: "",
+          output: "",
+        });
+        renderSteps();
+      }
+
+      // ─────────────────────────────────────────────────────────────
+      //  STEPレンダリング
+      // ─────────────────────────────────────────────────────────────
+      function renderSteps() {
+        const area = document.getElementById("stepList");
+
+        if (!currentSteps.length) {
+          area.innerHTML = `<div class="where-empty">
+            ステップがまだありません。<br>下のボタンからステップを追加してください。
+          </div>`;
+          generateLogicPreview();
+          return;
+        }
+
+        // ★ 現在の使用データ（ファイル入力）一覧
+        const selectedFiles = getSelectedFiles();
+
+        area.innerHTML = currentSteps
+          .map((step, idx) => {
+            // ── 集計STEP ──────────────────────────────────────────
+            if (step.type === "aggregate") {
+              const prevSteps = currentSteps.filter((s) => s.id !== step.id);
+
+              // ★ 「使用データ」選択時は使用データのプルダウン選択肢と同一のファイル一覧を使用
+              const fileOptions = selectedFiles.length
+                ? selectedFiles
+                : Object.keys(dataSourceDefinitions);
+
+              // 現在のinputに対応するカラムを取得
+              let columns = [];
+              if (step.sourceType === "file") {
+                columns = dataSourceDefinitions[step.input] || [];
+              }
+
+              return `
+<div class="step-card">
+  <div class="step-header">
+    <div class="step-title">
+      <span class="step-badge aggregate">集計</span>STEP${idx + 1}
+    </div>
+    <button class="step-delete-btn" onclick="deleteStep(${step.id})" title="このステップを削除">×</button>
+  </div>
+
+  <div class="step-form-grid">
+    <div class="step-field">
+      <label>入力元の区分</label>
+      <select onchange="updateAggregateSourceType(${step.id}, this.value)">
+        <option value="" ${!step.sourceType ? "selected" : ""}>-- 選択してください --</option>
+        <option value="file" ${step.sourceType === "file" ? "selected" : ""}>使用データ</option>
+        <option value="step" ${step.sourceType === "step" ? "selected" : ""}>前のSTEPの結果</option>
+      </select>
+    </div>
+
+    <div class="step-field">
+      <label>集計するデータ</label>
+      ${
+        step.sourceType === "file"
+          ? `<select onchange="updateAggregateInput(${step.id}, this.value)">
+              <option value="" ${!step.input ? "selected" : ""}>-- 選択してください --</option>
+              ${fileOptions
+                .map(
+                  (f) =>
+                    `<option value="${esc(f)}" ${f === step.input ? "selected" : ""}>${esc(f)}</option>`,
+                )
+                .join("")}
+             </select>`
+          : step.sourceType === "step"
+            ? `<select onchange="updateAggregateInput(${step.id}, this.value)">
+              <option value="" ${!step.input ? "selected" : ""}>-- 選択してください --</option>
+              ${prevSteps
+                .map(
+                  (s, i) =>
+                    `<option value="${s.id}" ${String(step.input) === String(s.id) ? "selected" : ""}>STEP${i + 1}（${esc(s.output)}）</option>`,
+                )
+                .join("")}
+             </select>`
+            : `<select disabled><option value="">-- 選択してください --</option></select>`
+      }
+    </div>
+
+    <div class="step-field">
+      <label>〇〇ごとに集計する項目</label>
+      <select onchange="updateAggregateGroupBy(${step.id}, this.value)">
+        <option value="">-- 選択してください --</option>
+        ${columns
+          .map(
+            (c) =>
+              `<option value="${esc(c)}" ${c === step.groupBy ? "selected" : ""}>${esc(c)}</option>`,
+          )
+          .join("")}
+      </select>
+    </div>
+
+    <div class="step-field">
+      <label>合計する金額・数値の項目</label>
+      <select onchange="updateAggregateTarget(${step.id}, this.value)">
+        <option value="">-- 選択してください --</option>
+        ${columns
+          .map(
+            (c) =>
+              `<option value="${esc(c)}" ${c === step.target ? "selected" : ""}>${esc(c)}</option>`,
+          )
+          .join("")}
+      </select>
+    </div>
+
+    <div class="step-field">
+      <label>集計の方法</label>
+      <select onchange="updateAggregateMethod(${step.id}, this.value)">
+        <option value="" ${!step.aggregate ? "selected" : ""}>-- 選択してください --</option>
+        ${Object.entries(AGGREGATE_LABELS)
+          .map(
+            ([v, l]) =>
+              `<option value="${v}" ${step.aggregate === v ? "selected" : ""}>${l}</option>`,
+          )
+          .join("")}
+      </select>
+    </div>
+
+    <div class="step-field">
+      <label>この集計結果の名前</label>
+      <input type="text" value="${esc(step.output)}"
+        onchange="updateAggregateOutput(${step.id}, this.value)"
+        placeholder="例：入金累計_集計" />
+    </div>
+  </div>
+</div>`;
+            }
+
+            // ── 計算STEP（四則演算）─────────────────────────────
+            if (step.type === "formula") {
+              const prevOutputs = currentSteps
+                .filter((s) => s.id !== step.id)
+                .map((s) => s.output)
+                .filter(Boolean);
+              return `
+<div class="step-card">
+  <div class="step-header">
+    <div class="step-title">
+      <span class="step-badge formula">四則演算</span>STEP${idx + 1}
+    </div>
+    <button class="step-delete-btn" onclick="deleteStep(${step.id})" title="このステップを削除">×</button>
+  </div>
+
+  <div class="step-form-grid" style="grid-template-columns: 1fr auto 1fr;">
+    <div class="step-field">
+      <label>左辺</label>
+      <select onchange="updateFormulaLeft(${step.id}, this.value)">
+        <option value="">-- 選択してください --</option>
+        ${prevOutputs
+          .map(
+            (o) =>
+              `<option value="${esc(o)}" ${o === step.left ? "selected" : ""}>${esc(o)}</option>`,
+          )
+          .join("")}
+      </select>
+    </div>
+
+    <div class="step-field" style="min-width: 130px;">
+      <label>演算子</label>
+      <select onchange="updateFormulaOperator(${step.id}, this.value)">
+        <option value="">-- 選択してください --</option>
+        ${Object.entries(OPERATOR_LABELS)
+          .map(
+            ([v, l]) =>
+              `<option value="${v}" ${step.operator === v ? "selected" : ""}>${l}</option>`,
+          )
+          .join("")}
+      </select>
+    </div>
+
+    <div class="step-field">
+      <label>右辺</label>
+      <select onchange="updateFormulaRight(${step.id}, this.value)">
+        <option value="">-- 選択してください --</option>
+        ${prevOutputs
+          .map(
+            (o) =>
+              `<option value="${esc(o)}" ${o === step.right ? "selected" : ""}>${esc(o)}</option>`,
+          )
+          .join("")}
+      </select>
+    </div>
+
+    <div class="step-field" style="grid-column: span 3;">
+      <label>この四則演算結果の名前</label>
+      <input type="text" value="${esc(step.output)}"
+        onchange="updateFormulaOutput(${step.id}, this.value)"
+        placeholder="例：未払計上額" />
+    </div>
+  </div>
+</div>`;
+            }
+
+            // ── 全体合計STEP ──────────────────────────────────────
+            if (step.type === "total") {
+              const prevOutputs = currentSteps
+                .filter((s) => s.id !== step.id)
+                .map((s) => s.output)
+                .filter(Boolean);
+              return `
+<div class="step-card">
+  <div class="step-header">
+    <div class="step-title">
+      <span class="step-badge total">全体合計</span>STEP${idx + 1}
+    </div>
+    <button class="step-delete-btn" onclick="deleteStep(${step.id})" title="このステップを削除">×</button>
+  </div>
+
+  <div class="step-form-grid">
+    <div class="step-field">
+      <label>合計する対象</label>
+      <select onchange="updateTotalTarget(${step.id}, this.value)">
+        <option value="">-- 選択してください --</option>
+        ${prevOutputs
+          .map(
+            (o) =>
+              `<option value="${esc(o)}" ${o === step.target ? "selected" : ""}>${esc(o)}</option>`,
+          )
+          .join("")}
+      </select>
+    </div>
+
+    <div class="step-field">
+      <label>この合計結果の名前</label>
+      <input type="text" value="${esc(step.output)}"
+        onchange="updateTotalOutput(${step.id}, this.value)"
+        placeholder="例：起票額" />
+    </div>
+  </div>
+</div>`;
+            }
+
+            return "";
+          })
+          .join("");
+
+        generateLogicPreview();
+      }
+
+      // ─────────────────────────────────────────────────────────────
+      //  日本語プレビュー生成（全体）
+      // ─────────────────────────────────────────────────────────────
+      function generateLogicPreview() {
+        const preview = document.getElementById("generatedLogicPreview");
+        if (!preview) return;
+
+        if (!currentSteps.length) {
+          preview.textContent =
+            "ステップを追加すると、処理ロジックがここに表示されます";
+          return;
+        }
+
+        preview.textContent = buildLogicPreview(currentSteps);
+      }
+
+      function buildLogicPreview(steps) {
+        return steps
+          .map((step, idx) => {
+            if (step.type === "aggregate") {
+              return `STEP${idx + 1}：${step.input} の「${step.groupBy}」ごとに「${step.target}」を${AGGREGATE_LABELS[step.aggregate] || step.aggregate}し、「${step.output}」を作成`;
+            }
+            if (step.type === "formula") {
+              return (
+                `STEP${idx + 1}：` +
+                formulaPreviewText(
+                  step.left,
+                  step.operator,
+                  step.right,
+                  step.output,
+                )
+              );
+            }
+            if (step.type === "total") {
+              return `STEP${idx + 1}：「${step.target}」の全体合計を「${step.output}」として算出`;
+            }
+            return "";
+          })
+          .join("\n");
+      }
+
+      function compileLogic(steps) {
+        return steps
+          .map((step) => {
+            // 集計
+            if (step.type === "aggregate") {
+              return {
+                action: "aggregate",
+                sourceType: step.sourceType,
+                source: step.input,
+                groupKeys: [step.groupBy],
+                valueColumn: step.target,
+                aggregateFunction: (step.aggregate || "").toLowerCase(),
+                resultName: step.output,
+              };
+            }
+
+            // 計算
+            if (step.type === "formula") {
+              return {
+                action: "formula",
+                left: step.left,
+                operator: step.operator,
+                right: step.right,
+                resultName: step.output,
+              };
+            }
+
+            // 全体合計
+            if (step.type === "total") {
+              return {
+                action: "total",
+                target: step.target,
+                resultName: step.output,
+              };
+            }
+
+            return null;
+          })
+          .filter(Boolean);
+      }
+
+      // ─────────────────────────────────────────────────────────────
+      //  ステップ削除
+      // ─────────────────────────────────────────────────────────────
+      function deleteStep(stepId) {
+        currentSteps = currentSteps.filter((s) => s.id !== stepId);
+        renderSteps();
+      }
+
+      // ─────────────────────────────────────────────────────────────
+      //  ステップ更新（集計）
+      // ─────────────────────────────────────────────────────────────
+      function updateAggregateSourceType(stepId, value) {
+        const step = currentSteps.find((s) => s.id === stepId);
+        if (!step) return;
+        step.sourceType = value;
+        if (value === "file") {
+          step.input = "";
+          step.groupBy = "";
+          step.target = "";
+        } else if (value === "step") {
+          step.input = "";
+          step.groupBy = "";
+          step.target = "";
+        } else {
+          step.input = "";
+          step.groupBy = "";
+          step.target = "";
+        }
+        renderSteps();
+      }
+
+      function updateAggregateInput(stepId, value) {
+        const step = currentSteps.find((s) => s.id === stepId);
+        if (!step) return;
+        step.input = value;
+        step.groupBy = "";
+        step.target = "";
+        renderSteps();
+      }
+
+      function updateAggregateGroupBy(stepId, value) {
+        const step = currentSteps.find((s) => s.id === stepId);
+        if (!step) return;
+        step.groupBy = value;
+        generateLogicPreview();
+      }
+      function updateAggregateTarget(stepId, value) {
+        const step = currentSteps.find((s) => s.id === stepId);
+        if (!step) return;
+        step.target = value;
+        generateLogicPreview();
+      }
+      function updateAggregateMethod(stepId, value) {
+        const step = currentSteps.find((s) => s.id === stepId);
+        if (!step) return;
+        step.aggregate = value;
+        generateLogicPreview();
+      }
+      function updateAggregateOutput(stepId, value) {
+        const step = currentSteps.find((s) => s.id === stepId);
+        if (!step) return;
+        step.output = value;
+        generateLogicPreview();
+      }
+
+      // ─────────────────────────────────────────────────────────────
+      //  ステップ更新（計算）
+      // ─────────────────────────────────────────────────────────────
+      function updateFormulaLeft(stepId, value) {
+        const step = currentSteps.find((s) => s.id === stepId);
+        if (!step) return;
+        step.left = value;
+        generateLogicPreview();
+      }
+      function updateFormulaOperator(stepId, value) {
+        const step = currentSteps.find((s) => s.id === stepId);
+        if (!step) return;
+        step.operator = value;
+        generateLogicPreview();
+      }
+      function updateFormulaRight(stepId, value) {
+        const step = currentSteps.find((s) => s.id === stepId);
+        if (!step) return;
+        step.right = value;
+        generateLogicPreview();
+      }
+      function updateFormulaOutput(stepId, value) {
+        const step = currentSteps.find((s) => s.id === stepId);
+        if (!step) return;
+        step.output = value;
+        generateLogicPreview();
+      }
+
+      // ─────────────────────────────────────────────────────────────
+      //  ステップ更新（全体合計）
+      // ─────────────────────────────────────────────────────────────
+      function updateTotalTarget(stepId, value) {
+        const step = currentSteps.find((s) => s.id === stepId);
+        if (!step) return;
+        step.target = value;
+        generateLogicPreview();
+      }
+      function updateTotalOutput(stepId, value) {
+        const step = currentSteps.find((s) => s.id === stepId);
+        if (!step) return;
+        step.output = value;
+        generateLogicPreview();
+      }
+
+      // ─────────────────────────────────────────────────────────────
+      //  ユーティリティ
+      // ─────────────────────────────────────────────────────────────
+      function showToast(msg, type) {
+        const t = document.getElementById("toast");
+        t.textContent = msg;
+        t.className = "show " + (type || "");
+        setTimeout(() => (t.className = ""), 2500);
+      }
+
+      function esc(str) {
+        if (str === null || str === undefined) return "";
+        return String(str)
+          .replace(/&/g, "&amp;")
+          .replace(/</g, "&lt;")
+          .replace(/>/g, "&gt;")
+          .replace(/"/g, "&quot;")
+          .replace(/'/g, "&#39;");
+      }
+
+      // 背景クリックで詳細モーダルを閉じる
+      document
+        .getElementById("detailModal")
+        .addEventListener("click", function (e) {
+          if (e.target === this) closeDetailModal();
+        });
+    </script>
+  </body>
+</html>

@@ -1,0 +1,2422 @@
+<!doctype html>
+<html lang="ja">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1.0" />
+    <title>業務ロジックマスタ管理画面</title>
+    <style>
+      :root {
+        --blue: #0078d4;
+        --blue-dark: #106ebe;
+        --blue-light: #deecf9;
+        --line: #e1dfdd;
+        --bg: #f3f2f1;
+        --panel: #ffffff;
+        --text: #323130;
+        --muted: #605e5c;
+        --danger: #d13438;
+        --danger-bg: #fde7e9;
+        --success: #107c10;
+        --success-bg: #dff6dd;
+        --node-aggregate: #2563eb;
+        --node-formula: #7c3aed;
+        --node-total: #059669;
+        --node-filter: #d97706;
+        --node-start: #374151;
+        --node-end: #374151;
+        --canvas-bg: #f8f9fa;
+        --grid-color: #e5e7eb;
+        --conn-color: #94a3b8;
+        --conn-hover: #0078d4;
+        --shadow: 0 2px 8px rgba(0, 0, 0, 0.12);
+      }
+      * {
+        box-sizing: border-box;
+        margin: 0;
+        padding: 0;
+      }
+      body {
+        font-family:
+          "Segoe UI", "Hiragino Kaku Gothic ProN", Meiryo, sans-serif;
+        background: var(--bg);
+        color: var(--text);
+        font-size: 14px;
+        height: 100vh;
+        display: flex;
+        flex-direction: column;
+        overflow: hidden;
+      }
+
+      /* ── TOPBAR ── */
+      .topbar {
+        background: #fff;
+        border-bottom: 2px solid #222;
+        padding: 12px 20px;
+        font-weight: bold;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        flex-shrink: 0;
+        z-index: 100;
+      }
+      .topbar-title {
+        font-size: 15px;
+      }
+
+      /* ── BUTTONS ── */
+      .btn {
+        border: 1px solid #c8c6c4;
+        background: #fff;
+        border-radius: 4px;
+        padding: 7px 14px;
+        font-size: 13px;
+        cursor: pointer;
+        transition: background 0.15s;
+        white-space: nowrap;
+      }
+      .btn:hover {
+        background: #f3f2f1;
+      }
+      .btn.primary {
+        background: var(--blue);
+        color: #fff;
+        border-color: var(--blue);
+      }
+      .btn.primary:hover {
+        background: var(--blue-dark);
+      }
+      .btn.danger {
+        background: var(--danger);
+        color: #fff;
+        border-color: var(--danger);
+      }
+      .btn.sm {
+        padding: 5px 10px;
+        font-size: 12px;
+      }
+      .btn.sm.danger-o {
+        color: var(--danger);
+        border-color: var(--danger);
+      }
+      .btn.sm.danger-o:hover {
+        background: var(--danger-bg);
+      }
+      .btn.sm.primary-o {
+        color: var(--blue);
+        border-color: var(--blue);
+      }
+      .btn.sm.primary-o:hover {
+        background: var(--blue-light);
+      }
+
+      /* ── MAIN LAYOUT ── */
+      .main {
+        display: flex;
+        flex: 1;
+        overflow: hidden;
+      }
+
+      /* ── LIST PANEL ── */
+      .list-panel {
+        width: 360px;
+        flex-shrink: 0;
+        background: #fff;
+        border-right: 1px solid var(--line);
+        display: flex;
+        flex-direction: column;
+        overflow: hidden;
+      }
+      .list-panel-header {
+        padding: 14px 16px;
+        border-bottom: 1px solid var(--line);
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        flex-shrink: 0;
+      }
+      .list-panel-title {
+        font-size: 15px;
+        font-weight: 700;
+      }
+      .toolbar {
+        padding: 10px 12px;
+        border-bottom: 1px solid var(--line);
+        display: flex;
+        gap: 8px;
+        flex-shrink: 0;
+      }
+      .input {
+        border: 1px solid #c8c6c4;
+        border-radius: 4px;
+        padding: 6px 10px;
+        font-size: 13px;
+        width: 100%;
+      }
+      .input:focus {
+        outline: none;
+        border-color: var(--blue);
+        box-shadow: 0 0 0 2px var(--blue-light);
+      }
+      .list-body {
+        flex: 1;
+        overflow-y: auto;
+      }
+      .list-item {
+        padding: 12px 16px;
+        border-bottom: 1px solid var(--line);
+        cursor: pointer;
+        transition: background 0.12s;
+        display: flex;
+        align-items: flex-start;
+        gap: 10px;
+      }
+      .list-item:hover {
+        background: #f8f8f8;
+      }
+      .list-item.active {
+        background: var(--blue-light);
+        border-left: 3px solid var(--blue);
+      }
+      .list-item-code {
+        font-family: monospace;
+        font-size: 11px;
+        color: var(--muted);
+        margin-top: 2px;
+      }
+      .list-item-name {
+        font-size: 13px;
+        font-weight: 600;
+        color: var(--text);
+        line-height: 1.3;
+      }
+      .list-item-meta {
+        font-size: 11px;
+        color: var(--muted);
+        margin-top: 4px;
+      }
+      .list-item-icon {
+        width: 32px;
+        height: 32px;
+        border-radius: 6px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 16px;
+        flex-shrink: 0;
+        background: #f3f2f1;
+        margin-top: 2px;
+      }
+      .empty-list {
+        text-align: center;
+        padding: 40px 20px;
+        color: var(--muted);
+      }
+
+      /* ── FLOW AREA ── */
+      .flow-area {
+        flex: 1;
+        display: flex;
+        flex-direction: column;
+        overflow: hidden;
+        background: var(--canvas-bg);
+      }
+      .flow-header {
+        background: #fff;
+        border-bottom: 1px solid var(--line);
+        padding: 10px 16px;
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        flex-shrink: 0;
+      }
+      .flow-header-title {
+        font-size: 14px;
+        font-weight: 700;
+        flex: 1;
+      }
+      .flow-hint {
+        font-size: 12px;
+        color: var(--muted);
+      }
+      .flow-container {
+        flex: 1;
+        position: relative;
+        overflow: hidden;
+      }
+
+      /* ── CANVAS ── */
+      .canvas-wrap {
+        position: absolute;
+        inset: 0;
+        overflow: hidden;
+      }
+      #flowCanvas {
+        position: absolute;
+        top: 0;
+        left: 0;
+        pointer-events: none;
+        z-index: 0;
+      }
+      .flow-nodes {
+        position: absolute;
+        top: 0;
+        left: 0;
+        transform-origin: 0 0;
+        z-index: 1;
+      }
+
+      /* ── PALETTE (left sidebar in flow) ── */
+      .palette {
+        position: absolute;
+        left: 12px;
+        top: 12px;
+        width: 160px;
+        background: #fff;
+        border: 1px solid var(--line);
+        border-radius: 8px;
+        box-shadow: var(--shadow);
+        z-index: 10;
+        overflow: hidden;
+      }
+      .palette-title {
+        padding: 8px 12px;
+        font-size: 11px;
+        font-weight: 700;
+        color: var(--muted);
+        text-transform: uppercase;
+        border-bottom: 1px solid var(--line);
+        background: #f9f9f9;
+      }
+      .palette-item {
+        padding: 9px 12px;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        cursor: grab;
+        font-size: 12px;
+        font-weight: 600;
+        border-bottom: 1px solid var(--line);
+        transition: background 0.12s;
+        user-select: none;
+      }
+      .palette-item:last-child {
+        border-bottom: none;
+      }
+      .palette-item:hover {
+        background: #f3f2f1;
+      }
+      .palette-item:active {
+        cursor: grabbing;
+      }
+      .palette-dot {
+        width: 10px;
+        height: 10px;
+        border-radius: 50%;
+        flex-shrink: 0;
+      }
+
+      /* ── FLOW NODES ── */
+      .flow-node {
+        position: absolute;
+        user-select: none;
+      }
+      .node-card {
+        background: #fff;
+        border: 2px solid var(--line);
+        border-radius: 10px;
+        box-shadow: var(--shadow);
+        cursor: grab;
+        transition:
+          border-color 0.15s,
+          box-shadow 0.15s;
+        min-width: 200px;
+      }
+      .node-card:hover {
+        box-shadow: 0 4px 16px rgba(0, 0, 0, 0.18);
+      }
+      .node-card.selected {
+        border-color: var(--blue);
+        box-shadow: 0 0 0 3px rgba(0, 120, 212, 0.2);
+      }
+      .node-card:active {
+        cursor: grabbing;
+      }
+      .node-header {
+        padding: 10px 12px;
+        border-radius: 8px 8px 0 0;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        color: #fff;
+      }
+      .node-header-text {
+        font-size: 12px;
+        font-weight: 700;
+        flex: 1;
+      }
+      .node-delete {
+        background: none;
+        border: none;
+        color: rgba(255, 255, 255, 0.7);
+        cursor: pointer;
+        font-size: 16px;
+        line-height: 1;
+        padding: 0 2px;
+        transition: color 0.1s;
+      }
+      .node-delete:hover {
+        color: #fff;
+      }
+      .node-body {
+        padding: 10px 12px;
+      }
+      .node-field {
+        margin-bottom: 8px;
+      }
+      .node-field:last-child {
+        margin-bottom: 0;
+      }
+      .node-field label {
+        display: block;
+        font-size: 10px;
+        color: var(--muted);
+        font-weight: 700;
+        margin-bottom: 3px;
+        text-transform: uppercase;
+        letter-spacing: 0.04em;
+      }
+      .node-field select,
+      .node-field input {
+        width: 100%;
+        padding: 5px 8px;
+        border: 1px solid #d1d5db;
+        border-radius: 4px;
+        font-size: 12px;
+        background: #fff;
+        font-family: inherit;
+      }
+      .node-field select:focus,
+      .node-field input:focus {
+        outline: none;
+        border-color: var(--blue);
+      }
+      .node-output-label {
+        font-size: 11px;
+        color: var(--muted);
+        background: #f3f2f1;
+        border-radius: 4px;
+        padding: 3px 7px;
+        display: inline-block;
+        font-family: monospace;
+      }
+
+      /* ── NODE PORTS ── */
+      .port {
+        position: absolute;
+        width: 14px;
+        height: 14px;
+        border-radius: 50%;
+        background: #fff;
+        border: 2.5px solid var(--conn-color);
+        cursor: crosshair;
+        transition:
+          border-color 0.15s,
+          transform 0.15s;
+        z-index: 20;
+      }
+      .port:hover {
+        border-color: var(--blue);
+        transform: scale(1.25);
+      }
+      .port.in {
+        left: 50%;
+        top: -7px;
+        transform: translateX(-50%);
+      }
+      .port.out {
+        left: 50%;
+        bottom: -7px;
+        transform: translateX(-50%);
+      }
+      .port.in:hover {
+        transform: translateX(-50%) scale(1.25);
+      }
+      .port.out:hover {
+        transform: translateX(-50%) scale(1.25);
+      }
+      .port.connected {
+        background: var(--conn-color);
+      }
+      .port.connected.in {
+        background: var(--node-aggregate);
+      }
+
+      /* node color variants */
+      .node-header.aggregate {
+        background: var(--node-aggregate);
+      }
+      .node-header.formula {
+        background: var(--node-formula);
+      }
+      .node-header.total {
+        background: var(--node-total);
+      }
+      .node-header.filter {
+        background: var(--node-filter);
+      }
+      .node-header.start {
+        background: var(--node-start);
+      }
+      .node-header.end-node {
+        background: var(--node-end);
+      }
+
+      /* ── PROPS PANEL ── */
+      .props-panel {
+        width: 300px;
+        flex-shrink: 0;
+        background: #fff;
+        border-left: 1px solid var(--line);
+        display: flex;
+        flex-direction: column;
+        overflow: hidden;
+      }
+      .props-header {
+        padding: 12px 16px;
+        border-bottom: 1px solid var(--line);
+        font-size: 13px;
+        font-weight: 700;
+        flex-shrink: 0;
+      }
+      .props-body {
+        flex: 1;
+        overflow-y: auto;
+        padding: 14px 16px;
+      }
+      .props-field {
+        margin-bottom: 14px;
+      }
+      .props-field label {
+        display: block;
+        font-size: 11px;
+        font-weight: 700;
+        color: var(--muted);
+        margin-bottom: 4px;
+        text-transform: uppercase;
+        letter-spacing: 0.04em;
+      }
+      .props-field select,
+      .props-field input,
+      .props-field textarea {
+        width: 100%;
+        padding: 7px 10px;
+        border: 1px solid #c8c6c4;
+        border-radius: 4px;
+        font-size: 13px;
+        font-family: inherit;
+      }
+      .props-field select:focus,
+      .props-field input:focus,
+      .props-field textarea:focus {
+        outline: none;
+        border-color: var(--blue);
+        box-shadow: 0 0 0 2px var(--blue-light);
+      }
+      .props-section {
+        font-size: 11px;
+        font-weight: 700;
+        color: var(--muted);
+        text-transform: uppercase;
+        letter-spacing: 0.04em;
+        margin: 16px 0 10px;
+        padding-top: 10px;
+        border-top: 1px solid var(--line);
+      }
+      .props-empty {
+        text-align: center;
+        padding: 30px 16px;
+        color: var(--muted);
+        font-size: 12px;
+      }
+      .props-preview {
+        background: #f0f6ff;
+        border: 1px solid #c5daf5;
+        border-radius: 6px;
+        padding: 10px;
+        font-size: 12px;
+        line-height: 1.8;
+        color: var(--text);
+        margin-top: 8px;
+        white-space: pre-wrap;
+      }
+
+      /* ── MODALS ── */
+      .modal {
+        position: fixed;
+        inset: 0;
+        background: rgba(0, 0, 0, 0.4);
+        display: none;
+        align-items: center;
+        justify-content: center;
+        z-index: 1000;
+        padding: 16px;
+      }
+      .modal.show {
+        display: flex;
+      }
+      .modal-box {
+        background: #fff;
+        border-radius: 12px;
+        overflow: hidden;
+        width: min(520px, 96vw);
+        max-height: 90vh;
+        display: flex;
+        flex-direction: column;
+      }
+      .modal-title {
+        padding: 18px 22px 14px;
+        font-size: 15px;
+        font-weight: 700;
+        border-bottom: 1px solid var(--line);
+        flex-shrink: 0;
+      }
+      .modal-body {
+        padding: 18px 22px;
+        overflow-y: auto;
+        flex: 1;
+      }
+      .modal-actions {
+        padding: 12px 22px 16px;
+        border-top: 1px solid var(--line);
+        display: flex;
+        justify-content: flex-end;
+        gap: 10px;
+        flex-shrink: 0;
+      }
+      .field {
+        margin-bottom: 16px;
+      }
+      .field label {
+        display: block;
+        font-size: 12px;
+        font-weight: 600;
+        color: var(--muted);
+        margin-bottom: 5px;
+      }
+      .field label .req {
+        color: var(--danger);
+        margin-left: 3px;
+      }
+      .field input,
+      .field select,
+      .field textarea {
+        width: 100%;
+        padding: 8px 10px;
+        border: 1px solid #c8c6c4;
+        border-radius: 4px;
+        font-size: 13px;
+        font-family: inherit;
+      }
+      .field input:focus,
+      .field select:focus,
+      .field textarea:focus {
+        outline: none;
+        border-color: var(--blue);
+        box-shadow: 0 0 0 2px var(--blue-light);
+      }
+      .field input[readonly] {
+        background: #f3f2f1;
+        color: var(--muted);
+        font-family: monospace;
+        cursor: default;
+      }
+      .field-hint {
+        font-size: 11px;
+        color: var(--muted);
+        margin-top: 4px;
+        line-height: 1.5;
+      }
+      .delete-warning {
+        background: var(--danger-bg);
+        border: 1px solid #f1bfc5;
+        border-radius: 6px;
+        padding: 12px;
+        margin-bottom: 14px;
+        font-size: 13px;
+        line-height: 1.6;
+      }
+      .delete-warning strong {
+        color: var(--danger);
+      }
+
+      /* ── DETAIL MODAL ── */
+      .detail-row {
+        display: flex;
+        gap: 12px;
+        padding: 8px 0;
+        border-bottom: 1px solid var(--line);
+        font-size: 13px;
+      }
+      .detail-row:last-child {
+        border-bottom: none;
+      }
+      .detail-label {
+        font-weight: 600;
+        color: var(--muted);
+        min-width: 120px;
+        font-size: 12px;
+        flex-shrink: 0;
+      }
+      .detail-value {
+        flex: 1;
+        word-break: break-all;
+      }
+      .detail-value.mono {
+        font-family: monospace;
+        font-size: 12px;
+        background: #f3f2f1;
+        padding: 6px 8px;
+        border-radius: 4px;
+        white-space: pre-wrap;
+      }
+
+      /* ── ZOOM CONTROLS ── */
+      .zoom-controls {
+        position: absolute;
+        bottom: 16px;
+        right: 16px;
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+        z-index: 10;
+      }
+      .zoom-btn {
+        width: 32px;
+        height: 32px;
+        background: #fff;
+        border: 1px solid var(--line);
+        border-radius: 6px;
+        cursor: pointer;
+        font-size: 18px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        box-shadow: var(--shadow);
+        transition: background 0.12s;
+      }
+      .zoom-btn:hover {
+        background: #f3f2f1;
+      }
+      .zoom-label {
+        text-align: center;
+        font-size: 11px;
+        color: var(--muted);
+        background: #fff;
+        border: 1px solid var(--line);
+        border-radius: 6px;
+        padding: 3px;
+        box-shadow: var(--shadow);
+      }
+
+      /* ── MINIMAP ── */
+      .minimap {
+        position: absolute;
+        bottom: 16px;
+        left: 185px;
+        width: 140px;
+        height: 90px;
+        background: rgba(255, 255, 255, 0.92);
+        border: 1px solid var(--line);
+        border-radius: 6px;
+        box-shadow: var(--shadow);
+        overflow: hidden;
+        z-index: 10;
+      }
+      .minimap canvas {
+        width: 100%;
+        height: 100%;
+      }
+
+      /* ── FLOW CANVAS HELP TEXT ── */
+      .canvas-help {
+        position: absolute;
+        top: 50%;
+        left: 50%;
+        transform: translate(-50%, -50%);
+        text-align: center;
+        color: var(--muted);
+        pointer-events: none;
+        user-select: none;
+      }
+      .canvas-help-icon {
+        font-size: 48px;
+        margin-bottom: 8px;
+        opacity: 0.3;
+      }
+      .canvas-help-text {
+        font-size: 13px;
+        opacity: 0.5;
+      }
+
+      /* ── CONNECTING LINE PREVIEW ── */
+      #tempLine {
+        position: absolute;
+        top: 0;
+        left: 0;
+        pointer-events: none;
+        z-index: 50;
+      }
+
+      /* ── TOAST ── */
+      #toast {
+        position: fixed;
+        bottom: 20px;
+        right: 20px;
+        background: #323130;
+        color: #fff;
+        padding: 10px 18px;
+        border-radius: 6px;
+        font-size: 13px;
+        opacity: 0;
+        transform: translateY(8px);
+        transition: all 0.3s;
+        z-index: 9999;
+        pointer-events: none;
+      }
+      #toast.show {
+        opacity: 1;
+        transform: translateY(0);
+      }
+      #toast.success {
+        background: var(--success);
+      }
+      #toast.danger {
+        background: var(--danger);
+      }
+
+      /* ── FLOW HEADER BREADCRUMB ── */
+      .breadcrumb {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        font-size: 13px;
+        min-width: 0;
+      }
+      .breadcrumb-sep {
+        color: var(--muted);
+      }
+      .breadcrumb-name {
+        font-weight: 700;
+        color: var(--text);
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+
+      /* ── STATUS BADGE ── */
+      .badge {
+        display: inline-block;
+        padding: 2px 8px;
+        border-radius: 999px;
+        font-size: 10px;
+        font-weight: 700;
+      }
+      .badge.valid {
+        background: var(--success-bg);
+        color: var(--success);
+      }
+      .badge.invalid {
+        background: var(--danger-bg);
+        color: var(--danger);
+      }
+      .badge.empty {
+        background: #f3f2f1;
+        color: var(--muted);
+      }
+
+      /* ── NODE TYPE COLORS for port connections ── */
+      .port.out.aggregate {
+        border-color: var(--node-aggregate);
+      }
+      .port.out.formula {
+        border-color: var(--node-formula);
+      }
+      .port.out.total {
+        border-color: var(--node-total);
+      }
+      .port.out.filter {
+        border-color: var(--node-filter);
+      }
+    </style>
+  </head>
+  <body>
+    <!-- TOPBAR -->
+    <div class="topbar">
+      <div class="topbar-title">経理部業務管理システム</div>
+      <button class="btn" onclick="location.href = 'login.html'">
+        ログアウト
+      </button>
+    </div>
+
+    <!-- MAIN -->
+    <div class="main">
+      <!-- LIST PANEL -->
+      <div class="list-panel">
+        <div class="list-panel-header">
+          <div class="list-panel-title">業務ロジックマスタ</div>
+          <div style="display: flex; gap: 6px">
+            <button
+              class="btn sm primary-o"
+              onclick="location.href = 'business_select.html'"
+            >
+              ← 戻る
+            </button>
+            <button class="btn sm primary" onclick="openAddModal()">
+              ＋ 追加
+            </button>
+          </div>
+        </div>
+        <div class="toolbar">
+          <input
+            class="input"
+            id="searchInput"
+            placeholder="コード・業務名で検索"
+            onkeydown="if (event.key === 'Enter') filterList();"
+            oninput="filterList()"
+          />
+        </div>
+        <div class="list-body" id="listBody"></div>
+      </div>
+
+      <!-- FLOW AREA -->
+      <div class="flow-area" id="flowArea">
+        <div class="flow-header" id="flowHeader">
+          <div style="color: var(--muted); font-size: 13px; flex: 1">
+            業務ロジックを選択してください
+          </div>
+          <div
+            style="display: flex; gap: 8px"
+            id="flowActions"
+            style="display: none"
+          ></div>
+        </div>
+        <div class="flow-container" id="flowContainer">
+          <div class="canvas-help" id="canvasHelp">
+            <div class="canvas-help-icon">⬛</div>
+            <div class="canvas-help-text">
+              左のリストから業務ロジックを選択してください<br />または「＋
+              追加」で新規作成
+            </div>
+          </div>
+          <div class="canvas-wrap" id="canvasWrap">
+            <canvas id="flowCanvas"></canvas>
+            <svg id="tempLine" width="100%" height="100%"></svg>
+            <div class="flow-nodes" id="flowNodes"></div>
+          </div>
+
+          <!-- PALETTE -->
+          <div class="palette" id="palette" style="display: none">
+            <div class="palette-title">ステップを追加</div>
+            <div
+              class="palette-item"
+              draggable="true"
+              data-type="aggregate"
+              ondragstart="onPaletteDragStart(event, 'aggregate')"
+            >
+              <div
+                class="palette-dot"
+                style="background: var(--node-aggregate)"
+              ></div>
+              集計
+            </div>
+            <div
+              class="palette-item"
+              draggable="true"
+              data-type="formula"
+              ondragstart="onPaletteDragStart(event, 'formula')"
+            >
+              <div
+                class="palette-dot"
+                style="background: var(--node-formula)"
+              ></div>
+              四則演算
+            </div>
+            <div
+              class="palette-item"
+              draggable="true"
+              data-type="filter"
+              ondragstart="onPaletteDragStart(event, 'filter')"
+            >
+              <div
+                class="palette-dot"
+                style="background: var(--node-filter)"
+              ></div>
+              条件抽出
+            </div>
+            <div
+              class="palette-item"
+              draggable="true"
+              data-type="total"
+              ondragstart="onPaletteDragStart(event, 'total')"
+            >
+              <div
+                class="palette-dot"
+                style="background: var(--node-total)"
+              ></div>
+              全体合計
+            </div>
+          </div>
+
+          <!-- ZOOM -->
+          <div class="zoom-controls">
+            <button class="zoom-btn" onclick="adjustZoom(0.1)">＋</button>
+            <div class="zoom-label" id="zoomLabel">100%</div>
+            <button class="zoom-btn" onclick="adjustZoom(-0.1)">－</button>
+            <button class="zoom-btn" onclick="resetZoom()" title="リセット">
+              ⊙
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- PROPS PANEL -->
+      <div class="props-panel" id="propsPanel">
+        <div class="props-header">プロパティ</div>
+        <div class="props-body" id="propsBody">
+          <div class="props-empty">
+            ノードを選択すると<br />ここに設定が表示されます
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ── MODAL: ADD/EDIT META ── -->
+    <div class="modal" id="metaModal">
+      <div class="modal-box">
+        <div class="modal-title" id="metaModalTitle">業務ロジック追加</div>
+        <div class="modal-body">
+          <div class="field">
+            <label>業務ロジックコード</label>
+            <input type="text" id="mCode" readonly placeholder="自動採番" />
+            <div class="field-hint">保存時に自動採番されます。</div>
+          </div>
+          <div class="field">
+            <label>業務名 <span class="req">*必須</span></label>
+            <select id="mName" onchange="onMetaBusinessChange()">
+              <option value="">選択してください</option>
+            </select>
+          </div>
+          <div class="field">
+            <label>使用データ</label>
+            <div id="mFileArea"></div>
+            <div style="display: flex; gap: 8px; margin-top: 6px">
+              <button class="btn sm primary-o" onclick="addMetaFile()">
+                ＋ 追加
+              </button>
+              <button class="btn sm danger-o" onclick="removeMetaFile()">
+                削除
+              </button>
+            </div>
+            <div class="field-hint">処理で使用するデータを選択。</div>
+          </div>
+        </div>
+        <div class="modal-actions">
+          <button class="btn" onclick="closeMetaModal()">キャンセル</button>
+          <button class="btn primary" onclick="saveMetaAndOpen()">
+            次へ →（フロー編集）
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ── MODAL: DETAIL ── -->
+    <div class="modal" id="detailModal">
+      <div class="modal-box" style="width: min(640px, 96vw)">
+        <div
+          class="modal-title"
+          style="
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+          "
+        >
+          <span>業務ロジック詳細</span>
+          <button
+            onclick="closeDetailModal()"
+            style="
+              border: none;
+              background: none;
+              font-size: 22px;
+              cursor: pointer;
+              color: #666;
+              line-height: 1;
+            "
+          >
+            ×
+          </button>
+        </div>
+        <div class="modal-body" id="detailBody"></div>
+      </div>
+    </div>
+
+    <!-- ── MODAL: DELETE ── -->
+    <div class="modal" id="deleteModal">
+      <div class="modal-box" style="width: min(400px, 96vw)">
+        <div class="modal-title" style="color: var(--danger)">削除確認</div>
+        <div class="modal-body">
+          <div class="delete-warning">
+            以下の業務ロジックを<strong>削除</strong>します。削除後は元に戻せません。
+          </div>
+          <div style="font-size: 13px; margin-bottom: 6px">
+            <span style="color: var(--muted); font-size: 12px">コード：</span
+            ><strong id="delCode"></strong>
+          </div>
+          <div style="font-size: 13px">
+            <span style="color: var(--muted); font-size: 12px">業務名：</span
+            ><strong id="delName"></strong>
+          </div>
+        </div>
+        <div class="modal-actions">
+          <button class="btn" onclick="closeDeleteModal()">キャンセル</button>
+          <button class="btn danger" onclick="doDelete()">削除する</button>
+        </div>
+      </div>
+    </div>
+
+    <div id="toast"></div>
+
+    <script>
+      /* ═══════════════════════════════════════════════════════
+   DATA
+═══════════════════════════════════════════════════════ */
+      const businessDefs = {
+        受領済事故保険金に対応する未払修繕費仕訳計上の自動化: [
+          "入金累計",
+          "支払累計",
+        ],
+        仕入消費税計算: ["仕入仕訳データ"],
+        テスト業務: ["テストファイル"],
+      };
+      const columnDefs = {
+        入金累計: [
+          "作成日",
+          "会社名",
+          "処理日",
+          "回収管理部署",
+          "起票(契約管理)部署",
+          "勘定科目",
+          "取引日",
+          "伝票番号",
+          "入金先コード",
+          "入金先名",
+          "ユーザーコード",
+          "ユーザー名",
+          "契約番号・再回",
+          "入金金額",
+          "回収目的コード",
+          "回収目的名",
+          "入金番号",
+          "相殺番号",
+          "請求番号",
+        ],
+        支払累計: [
+          "作成日",
+          "会社名",
+          "仕訳処理日",
+          "支払勘定科目",
+          "支払方法",
+          "支払管理部署",
+          "支払日",
+          "支払先コード",
+          "支払先名称",
+          "契約担当部署",
+          "勘定科目",
+          "支払金額",
+          "消費税額等",
+          "端数調整額",
+          "先方負担手数料",
+          "支払先銀行",
+          "支払先支店",
+          "預金種別",
+          "口座番号",
+          "手形現物番号",
+          "契約番号・再回",
+          "バルク契約番号",
+          "消費税区分",
+          "支払番号",
+          "伝票番号",
+          "相殺番号",
+          "送付状番号",
+          "過剰入金番号",
+        ],
+        仕入仕訳データ: [
+          "仕訳日",
+          "取引先コード",
+          "取引先名",
+          "仕入金額",
+          "税区分",
+        ],
+        テストファイル: ["テスト項目1", "テスト項目2", "テスト項目3"],
+      };
+      const AGGS = {
+        SUM: "合計(SUM)",
+        COUNT: "件数(COUNT)",
+        AVG: "平均(AVG)",
+        MAX: "最大値(MAX)",
+        MIN: "最小値(MIN)",
+      };
+      const OPS = { "+": "＋", "-": "－", "*": "×", "/": "÷" };
+      const FOPS = {
+        "=": "＝",
+        "!=": "≠",
+        ">": "＞",
+        "<": "＜",
+        ">=": "≧",
+        "<=": "≦",
+        contains: "含む",
+      };
+      const TYPE_LABELS = {
+        aggregate: "集計",
+        formula: "四則演算",
+        filter: "条件抽出",
+        total: "全体合計",
+      };
+      const TYPE_COLORS = {
+        aggregate: "var(--node-aggregate)",
+        formula: "var(--node-formula)",
+        filter: "var(--node-filter)",
+        total: "var(--node-total)",
+      };
+
+      let logicData = [
+        {
+          id: 1,
+          code: "GL-001",
+          name: "受領済事故保険金に対応する未払修繕費仕訳計上の自動化",
+          file: ["入金累計", "支払累計"],
+          nodes: [
+            {
+              id: "n1",
+              type: "aggregate",
+              x: 200,
+              y: 60,
+              sourceType: "file",
+              input: "入金累計",
+              groupBy: "契約番号・再回",
+              target: "入金金額",
+              aggregate: "SUM",
+              output: "入金累計_集計",
+            },
+            {
+              id: "n2",
+              type: "aggregate",
+              x: 500,
+              y: 60,
+              sourceType: "file",
+              input: "支払累計",
+              groupBy: "契約番号・再回",
+              target: "支払金額",
+              aggregate: "SUM",
+              output: "支払累計_集計",
+            },
+            {
+              id: "n3",
+              type: "formula",
+              x: 350,
+              y: 240,
+              left: "支払累計_集計",
+              operator: "-",
+              right: "入金累計_集計",
+              output: "未払計上額",
+            },
+            {
+              id: "n4",
+              type: "total",
+              x: 350,
+              y: 400,
+              target: "未払計上額",
+              output: "起票額",
+            },
+          ],
+          edges: [
+            { id: "e1", from: "n1", to: "n3" },
+            { id: "e2", from: "n2", to: "n3" },
+            { id: "e3", from: "n3", to: "n4" },
+          ],
+        },
+        {
+          id: 2,
+          code: "GL-002",
+          name: "仕入消費税計算",
+          file: ["仕入仕訳データ"],
+          nodes: [],
+          edges: [],
+        },
+      ];
+
+      let nextId = 3,
+        nextNodeId = 100,
+        nextEdgeId = 100;
+      function genNodeId() {
+        return "n" + nextNodeId++;
+      }
+      function genEdgeId() {
+        return "e" + nextEdgeId++;
+      }
+
+      /* ═══════════════════════════════════════════════════════
+   STATE
+═══════════════════════════════════════════════════════ */
+      let activeItemId = null;
+      let selectedNodeId = null;
+      let zoom = 1,
+        panX = 80,
+        panY = 40;
+      let dragging = null; // {nodeId, startX, startY, origX, origY}
+      let connecting = null; // {fromNodeId, fromPortEl}
+      let isPanning = false,
+        panStart = null;
+      let deleteTargetId = null;
+      let metaEditId = null; // null=new, id=edit
+
+      /* ═══════════════════════════════════════════════════════
+   HELPERS
+═══════════════════════════════════════════════════════ */
+      function esc(s) {
+        if (s == null) return "";
+        return String(s)
+          .replace(/&/g, "&amp;")
+          .replace(/</g, "&lt;")
+          .replace(/>/g, "&gt;")
+          .replace(/"/g, "&quot;")
+          .replace(/'/g, "&#39;");
+      }
+      function showToast(msg, type) {
+        const t = document.getElementById("toast");
+        t.textContent = msg;
+        t.className = "show " + (type || "");
+        setTimeout(() => (t.className = ""), 2600);
+      }
+      function getItem(id) {
+        return logicData.find((d) => d.id === id);
+      }
+      function getNode(item, nid) {
+        return item.nodes.find((n) => n.id === nid);
+      }
+
+      function generateNextCode() {
+        let mx = 0;
+        logicData.forEach((d) => {
+          const m = d.code.match(/^GL-(\d+)$/);
+          if (m) {
+            const n = parseInt(m[1]);
+            if (n > mx) mx = n;
+          }
+        });
+        return "GL-" + String(mx + 1).padStart(3, "0");
+      }
+
+      /* ═══════════════════════════════════════════════════════
+   LIST
+═══════════════════════════════════════════════════════ */
+      function renderList() {
+        const kw = document
+          .getElementById("searchInput")
+          .value.toLowerCase()
+          .trim();
+        const body = document.getElementById("listBody");
+        const filtered = kw
+          ? logicData.filter(
+              (d) =>
+                d.code.toLowerCase().includes(kw) ||
+                d.name.toLowerCase().includes(kw),
+            )
+          : logicData;
+        if (!filtered.length) {
+          body.innerHTML = `<div class="empty-list">該当するデータがありません</div>`;
+          return;
+        }
+        body.innerHTML = filtered
+          .map((d) => {
+            const stepCount = d.nodes ? d.nodes.length : 0;
+            const isActive = d.id === activeItemId;
+            return `<div class="list-item${isActive ? " active" : ""}" onclick="selectItem(${d.id})">
+      <div class="list-item-icon">${stepCount ? "⬛" : "○"}</div>
+      <div style="flex:1;min-width:0">
+        <div class="list-item-code">${esc(d.code)}</div>
+        <div class="list-item-name">${esc(d.name)}</div>
+        <div class="list-item-meta">${stepCount}ステップ &nbsp;|&nbsp; ${esc((d.file || []).join(", ")) || "—"}</div>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:4px;align-items:flex-end;flex-shrink:0">
+        <button class="btn sm primary-o" onclick="event.stopPropagation();openDetailModal(${d.id})">詳細</button>
+        <button class="btn sm" onclick="event.stopPropagation();openEditMetaModal(${d.id})">編集</button>
+        <button class="btn sm danger-o" onclick="event.stopPropagation();openDeleteModal(${d.id})">削除</button>
+      </div>
+    </div>`;
+          })
+          .join("");
+      }
+      function filterList() {
+        renderList();
+      }
+
+      /* ═══════════════════════════════════════════════════════
+   SELECT ITEM → open flow
+═══════════════════════════════════════════════════════ */
+      function selectItem(id) {
+        if (activeItemId === id) return;
+        activeItemId = id;
+        selectedNodeId = null;
+        renderList();
+        renderFlowHeader();
+        renderCanvas();
+        renderProps();
+      }
+
+      /* ═══════════════════════════════════════════════════════
+   FLOW HEADER
+═══════════════════════════════════════════════════════ */
+      function renderFlowHeader() {
+        const header = document.getElementById("flowHeader");
+        const help = document.getElementById("canvasHelp");
+        const palette = document.getElementById("palette");
+        if (!activeItemId) {
+          header.innerHTML = `<div style="color:var(--muted);font-size:13px;flex:1">業務ロジックを選択してください</div>`;
+          help.style.display = "";
+          palette.style.display = "none";
+          return;
+        }
+        const item = getItem(activeItemId);
+        help.style.display = "none";
+        palette.style.display = "";
+
+        const valid = validateFlow(item);
+        const badgeHtml = item.nodes.length
+          ? valid
+            ? `<span class="badge valid">✓ 有効</span>`
+            : `<span class="badge invalid">⚠ 未完成</span>`
+          : `<span class="badge empty">未設定</span>`;
+
+        header.innerHTML = `
+    <div class="breadcrumb" style="flex:1">
+      <span style="color:var(--muted)">業務ロジック</span>
+      <span class="breadcrumb-sep">›</span>
+      <span class="breadcrumb-name">${esc(item.name)}</span>
+      <span style="font-size:11px;color:var(--muted);font-family:monospace;margin-left:4px">${esc(item.code)}</span>
+      ${badgeHtml}
+    </div>
+    <div style="display:flex;gap:8px;align-items:center">
+      <span class="flow-hint">ドラッグで移動 | ポートを引いて接続</span>
+      <button class="btn sm" onclick="autoLayout()">自動整列</button>
+      <button class="btn sm primary" onclick="saveCurrentFlow()">💾 保存</button>
+    </div>`;
+      }
+
+      function validateFlow(item) {
+        if (!item.nodes.length) return false;
+        return item.nodes.every((n) => {
+          if (n.type === "aggregate")
+            return n.input && n.groupBy && n.target && n.aggregate && n.output;
+          if (n.type === "formula")
+            return n.left && n.operator && n.right && n.output;
+          if (n.type === "filter")
+            return n.input && n.column && n.condition && n.output;
+          if (n.type === "total") return n.target && n.output;
+          return true;
+        });
+      }
+
+      /* ═══════════════════════════════════════════════════════
+   CANVAS RENDER
+═══════════════════════════════════════════════════════ */
+      function renderCanvas() {
+        if (!activeItemId) {
+          return;
+        }
+        const item = getItem(activeItemId);
+        const container = document.getElementById("flowNodes");
+        container.style.transform = `translate(${panX}px,${panY}px) scale(${zoom})`;
+        container.innerHTML = item.nodes
+          .map((n) => renderNode(n, item))
+          .join("");
+        drawEdges(item);
+        attachNodeEvents();
+      }
+
+      function renderNode(n, item) {
+        const color = TYPE_COLORS[n.type] || "#374151";
+        const label = TYPE_LABELS[n.type] || n.type;
+        const isSelected = n.id === selectedNodeId;
+        const body = renderNodeBody(n, item);
+        return `<div class="flow-node" id="fn_${n.id}" data-nid="${n.id}" style="left:${n.x}px;top:${n.y}px">
+    <div class="node-card${isSelected ? " selected" : ""}">
+      <div class="port in" data-port="in" data-nid="${n.id}"></div>
+      <div class="node-header ${n.type}" style="">
+        <span class="node-header-text">${label}</span>
+        <button class="node-delete" onclick="deleteNode('${n.id}')">×</button>
+      </div>
+      <div class="node-body">${body}</div>
+      <div class="port out ${n.type}" data-port="out" data-nid="${n.id}"></div>
+    </div>
+  </div>`;
+      }
+
+      function renderNodeBody(n, item) {
+        const files = item.file || [];
+        if (n.type === "aggregate") {
+          const cols = columnDefs[n.input] || [];
+          return `<div class="node-field"><label>入力データ</label><div class="node-output-label">${esc(n.input) || "—"}</div></div>
+    <div class="node-field"><label>グループキー</label><div class="node-output-label">${esc(n.groupBy) || "—"}</div></div>
+    <div class="node-field"><label>集計項目</label><div class="node-output-label">${esc(n.target) || "—"}</div></div>
+    <div class="node-field"><label>結果名</label><div class="node-output-label" style="color:var(--node-aggregate)">${esc(n.output) || "—"}</div></div>`;
+        }
+        if (n.type === "formula") {
+          const op = OPS[n.operator] || n.operator || "?";
+          return `<div class="node-field"><label>式</label><div class="node-output-label">${esc(n.left) || "?"} ${op} ${esc(n.right) || "?"}</div></div>
+    <div class="node-field"><label>結果名</label><div class="node-output-label" style="color:var(--node-formula)">${esc(n.output) || "—"}</div></div>`;
+        }
+        if (n.type === "filter") {
+          const cond = FOPS[n.condition] || n.condition || "?";
+          return `<div class="node-field"><label>対象データ</label><div class="node-output-label">${esc(n.input) || "—"}</div></div>
+    <div class="node-field"><label>条件</label><div class="node-output-label">${esc(n.column) || "?"} ${cond} ${esc(n.value) || "?"}</div></div>
+    <div class="node-field"><label>結果名</label><div class="node-output-label" style="color:var(--node-filter)">${esc(n.output) || "—"}</div></div>`;
+        }
+        if (n.type === "total") {
+          return `<div class="node-field"><label>対象</label><div class="node-output-label">${esc(n.target) || "—"}</div></div>
+    <div class="node-field"><label>結果名</label><div class="node-output-label" style="color:var(--node-total)">${esc(n.output) || "—"}</div></div>`;
+        }
+        return "";
+      }
+
+      /* ── EDGE DRAWING ── */
+      function drawEdges(item) {
+        const canvas = document.getElementById("flowCanvas");
+        const wrap = document.getElementById("canvasWrap");
+        canvas.width = wrap.offsetWidth;
+        canvas.height = wrap.offsetHeight;
+        const ctx = canvas.getContext("2d");
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        if (!item) return;
+        (item.edges || []).forEach((e) => {
+          const fromEl = document.getElementById("fn_" + e.from);
+          const toEl = document.getElementById("fn_" + e.to);
+          if (!fromEl || !toEl) return;
+          const fromPort = fromEl.querySelector("[data-port='out']");
+          const toPort = toEl.querySelector("[data-port='in']");
+          if (!fromPort || !toPort) return;
+          const fr = fromPort.getBoundingClientRect();
+          const tr = toPort.getBoundingClientRect();
+          const wr = wrap.getBoundingClientRect();
+          const x1 = fr.left - wr.left + fr.width / 2,
+            y1 = fr.top - wr.top + fr.height / 2;
+          const x2 = tr.left - wr.left + tr.width / 2,
+            y2 = tr.top - wr.top + tr.height / 2;
+          drawCurve(
+            ctx,
+            x1,
+            y1,
+            x2,
+            y2,
+            e.id === hoveredEdge ? "#0078d4" : "#94a3b8",
+            e.id === hoveredEdge ? 2 : 1.5,
+          );
+        });
+      }
+      function drawCurve(ctx, x1, y1, x2, y2, color, w) {
+        const cy = (y1 + y2) / 2;
+        ctx.beginPath();
+        ctx.moveTo(x1, y1);
+        ctx.bezierCurveTo(x1, cy, x2, cy, x2, y2);
+        ctx.strokeStyle = color;
+        ctx.lineWidth = w;
+        ctx.stroke();
+        // arrowhead
+        const ang = Math.atan2(y2 - cy, x2 - x1) * 0;
+        const ax = x2,
+          ay = y2 - 6;
+        ctx.beginPath();
+        ctx.moveTo(ax - 5, ay - 6);
+        ctx.lineTo(ax, ay + 2);
+        ctx.lineTo(ax + 5, ay - 6);
+        ctx.strokeStyle = color;
+        ctx.lineWidth = w;
+        ctx.stroke();
+      }
+      let hoveredEdge = null;
+
+      /* ═══════════════════════════════════════════════════════
+   NODE DRAG
+═══════════════════════════════════════════════════════ */
+      function attachNodeEvents() {
+        document.querySelectorAll(".flow-node").forEach((el) => {
+          const nid = el.dataset.nid;
+          const card = el.querySelector(".node-card");
+          const header = el.querySelector(".node-header");
+          // drag via header
+          header.addEventListener("mousedown", (e) => {
+            if (e.target.classList.contains("node-delete")) return;
+            e.preventDefault();
+            selectNode(nid);
+            const item = getItem(activeItemId);
+            const node = getNode(item, nid);
+            dragging = {
+              nid,
+              startX: e.clientX,
+              startY: e.clientY,
+              origX: node.x,
+              origY: node.y,
+            };
+          });
+          // select on click (card area, not port)
+          card.addEventListener("mousedown", (e) => {
+            if (e.target.dataset.port) return;
+            if (e.target.classList.contains("node-delete")) return;
+            selectNode(nid);
+          });
+        });
+
+        // PORT drag (connect)
+        document.querySelectorAll(".port[data-port='out']").forEach((port) => {
+          port.addEventListener("mousedown", (e) => {
+            e.stopPropagation();
+            e.preventDefault();
+            connecting = { fromId: port.dataset.nid };
+            document.getElementById("tempLine").style.pointerEvents = "none";
+          });
+        });
+
+        document.querySelectorAll(".port[data-port='in']").forEach((port) => {
+          port.addEventListener("mouseup", (e) => {
+            if (!connecting) return;
+            const toId = port.dataset.nid;
+            if (connecting.fromId === toId) {
+              connecting = null;
+              clearTempLine();
+              return;
+            }
+            const item = getItem(activeItemId);
+            // no duplicate
+            if (
+              item.edges.some(
+                (e2) => e2.from === connecting.fromId && e2.to === toId,
+              )
+            ) {
+              connecting = null;
+              clearTempLine();
+              return;
+            }
+            item.edges.push({
+              id: genEdgeId(),
+              from: connecting.fromId,
+              to: toId,
+            });
+            connecting = null;
+            clearTempLine();
+            renderCanvas();
+            renderProps();
+          });
+        });
+      }
+
+      function selectNode(nid) {
+        selectedNodeId = nid;
+        renderCanvas();
+        renderProps();
+      }
+
+      /* global mouse events */
+      document.addEventListener("mousemove", (e) => {
+        if (dragging) {
+          const item = getItem(activeItemId);
+          const node = getNode(item, dragging.nid);
+          if (!node) return;
+          const dx = (e.clientX - dragging.startX) / zoom;
+          const dy = (e.clientY - dragging.startY) / zoom;
+          node.x = Math.max(0, dragging.origX + dx);
+          node.y = Math.max(0, dragging.origY + dy);
+          const el = document.getElementById("fn_" + dragging.nid);
+          if (el) {
+            el.style.left = node.x + "px";
+            el.style.top = node.y + "px";
+          }
+          drawEdges(item);
+          return;
+        }
+        if (connecting) {
+          const wrap = document.getElementById("canvasWrap");
+          const r = wrap.getBoundingClientRect();
+          const item = getItem(activeItemId);
+          const fromEl = document.getElementById("fn_" + connecting.fromId);
+          if (!fromEl) return;
+          const fromPort = fromEl.querySelector("[data-port='out']");
+          if (!fromPort) return;
+          const fr = fromPort.getBoundingClientRect();
+          const x1 = fr.left - r.left + fr.width / 2,
+            y1 = fr.top - r.top + fr.height / 2;
+          const x2 = e.clientX - r.left,
+            y2 = e.clientY - r.top;
+          drawTempLine(x1, y1, x2, y2);
+          return;
+        }
+        if (isPanning && panStart) {
+          panX += e.clientX - panStart.x;
+          panY += e.clientY - panStart.y;
+          panStart = { x: e.clientX, y: e.clientY };
+          document.getElementById("flowNodes").style.transform =
+            `translate(${panX}px,${panY}px) scale(${zoom})`;
+          drawEdges(getItem(activeItemId));
+        }
+      });
+      document.addEventListener("mouseup", (e) => {
+        if (dragging) {
+          dragging = null;
+          return;
+        }
+        if (connecting) {
+          connecting = null;
+          clearTempLine();
+        }
+        if (isPanning) {
+          isPanning = false;
+          panStart = null;
+        }
+      });
+
+      /* canvas pan */
+      document
+        .getElementById("canvasWrap")
+        .addEventListener("mousedown", (e) => {
+          if (
+            e.target.id === "canvasWrap" ||
+            e.target.id === "flowCanvas" ||
+            e.target.id === "flowNodes"
+          ) {
+            isPanning = true;
+            panStart = { x: e.clientX, y: e.clientY };
+            selectedNodeId = null;
+            renderProps();
+          }
+        });
+
+      /* wheel zoom */
+      document.getElementById("canvasWrap").addEventListener(
+        "wheel",
+        (e) => {
+          e.preventDefault();
+          const delta = e.deltaY > 0 ? -0.08 : 0.08;
+          adjustZoom(delta, e.clientX, e.clientY);
+        },
+        { passive: false },
+      );
+
+      function drawTempLine(x1, y1, x2, y2) {
+        const svg = document.getElementById("tempLine");
+        svg.innerHTML = `<path d="M${x1},${y1} C${x1},${(y1 + y2) / 2} ${x2},${(y1 + y2) / 2} ${x2},${y2}" fill="none" stroke="#0078d4" stroke-width="2" stroke-dasharray="6,3"/>`;
+      }
+      function clearTempLine() {
+        document.getElementById("tempLine").innerHTML = "";
+      }
+
+      /* ═══════════════════════════════════════════════════════
+   ZOOM & PAN
+═══════════════════════════════════════════════════════ */
+      function adjustZoom(delta, cx, cy) {
+        const newZoom = Math.min(2, Math.max(0.25, zoom + delta));
+        if (cx != null) {
+          const wrap = document
+            .getElementById("canvasWrap")
+            .getBoundingClientRect();
+          const mx = cx - wrap.left,
+            my = cy - wrap.top;
+          panX = mx - (mx - panX) * (newZoom / zoom);
+          panY = my - (my - panY) * (newZoom / zoom);
+        }
+        zoom = newZoom;
+        document.getElementById("zoomLabel").textContent =
+          Math.round(zoom * 100) + "%";
+        document.getElementById("flowNodes").style.transform =
+          `translate(${panX}px,${panY}px) scale(${zoom})`;
+        if (activeItemId) drawEdges(getItem(activeItemId));
+      }
+      function resetZoom() {
+        zoom = 1;
+        panX = 80;
+        panY = 40;
+        adjustZoom(0);
+      }
+
+      /* ═══════════════════════════════════════════════════════
+   AUTO LAYOUT
+═══════════════════════════════════════════════════════ */
+      function autoLayout() {
+        if (!activeItemId) return;
+        const item = getItem(activeItemId);
+        if (!item.nodes.length) return;
+        // topological sort
+        const inDeg = {};
+        item.nodes.forEach((n) => {
+          inDeg[n.id] = 0;
+        });
+        item.edges.forEach((e) => {
+          if (inDeg[e.to] != null) inDeg[e.to]++;
+        });
+        const queue = item.nodes
+          .filter((n) => inDeg[n.id] === 0)
+          .map((n) => n.id);
+        const levels = {};
+        let lv = 0;
+        const visited = new Set();
+        while (queue.length) {
+          const next = [];
+          queue.forEach((nid) => {
+            if (visited.has(nid)) return;
+            visited.add(nid);
+            levels[nid] = lv;
+            item.edges
+              .filter((e) => e.from === nid)
+              .forEach((e) => {
+                inDeg[e.to]--;
+                if (inDeg[e.to] === 0) next.push(e.to);
+              });
+          });
+          lv++;
+          queue.length = 0;
+          queue.push(...next);
+        }
+        // assign remaining
+        item.nodes.forEach((n) => {
+          if (levels[n.id] == null) levels[n.id] = lv++;
+        });
+        // group by level
+        const byLevel = {};
+        item.nodes.forEach((n) => {
+          const l = levels[n.id] || 0;
+          if (!byLevel[l]) byLevel[l] = [];
+          byLevel[l].push(n);
+        });
+        const nodeW = 220,
+          nodeH = 180,
+          gapX = 60,
+          gapY = 80,
+          marginX = 100,
+          marginY = 60;
+        Object.keys(byLevel)
+          .sort((a, b) => a - b)
+          .forEach((l, li) => {
+            const nodes = byLevel[l];
+            const totalW = nodes.length * (nodeW + gapX) - gapX;
+            let sx = marginX + Math.max(0, 600 - totalW) / 2;
+            nodes.forEach((n) => {
+              n.x = sx;
+              n.y = marginY + li * (nodeH + gapY);
+              sx += nodeW + gapX;
+            });
+          });
+        renderCanvas();
+        showToast("✅ ノードを自動整列しました", "success");
+      }
+
+      /* ═══════════════════════════════════════════════════════
+   PALETTE DRAG & DROP
+═══════════════════════════════════════════════════════ */
+      let paletteDragType = null;
+      function onPaletteDragStart(e, type) {
+        paletteDragType = type;
+        e.dataTransfer.effectAllowed = "copy";
+      }
+      document
+        .getElementById("canvasWrap")
+        .addEventListener("dragover", (e) => {
+          e.preventDefault();
+          e.dataTransfer.dropEffect = "copy";
+        });
+      document.getElementById("canvasWrap").addEventListener("drop", (e) => {
+        e.preventDefault();
+        if (!paletteDragType || !activeItemId) return;
+        const wrap = document
+          .getElementById("canvasWrap")
+          .getBoundingClientRect();
+        const x = (e.clientX - wrap.left - panX) / zoom;
+        const y = (e.clientY - wrap.top - panY) / zoom;
+        addNode(paletteDragType, Math.max(0, x - 100), Math.max(0, y - 60));
+        paletteDragType = null;
+      });
+
+      function addNode(type, x, y) {
+        const item = getItem(activeItemId);
+        const nid = genNodeId();
+        const base = { id: nid, type, x, y };
+        let node;
+        if (type === "aggregate")
+          node = {
+            ...base,
+            sourceType: "file",
+            input: "",
+            groupBy: "",
+            target: "",
+            aggregate: "",
+            output: "",
+          };
+        else if (type === "formula")
+          node = { ...base, left: "", operator: "", right: "", output: "" };
+        else if (type === "filter")
+          node = {
+            ...base,
+            sourceType: "file",
+            input: "",
+            column: "",
+            condition: "",
+            value: "",
+            output: "",
+          };
+        else if (type === "total") node = { ...base, target: "", output: "" };
+        item.nodes.push(node);
+        selectedNodeId = nid;
+        renderCanvas();
+        renderProps();
+        renderFlowHeader();
+      }
+
+      /* ═══════════════════════════════════════════════════════
+   DELETE NODE
+═══════════════════════════════════════════════════════ */
+      function deleteNode(nid) {
+        if (!activeItemId) return;
+        const item = getItem(activeItemId);
+        item.nodes = item.nodes.filter((n) => n.id !== nid);
+        item.edges = item.edges.filter((e) => e.from !== nid && e.to !== nid);
+        if (selectedNodeId === nid) selectedNodeId = null;
+        renderCanvas();
+        renderProps();
+        renderFlowHeader();
+      }
+
+      /* ═══════════════════════════════════════════════════════
+   PROPS PANEL
+═══════════════════════════════════════════════════════ */
+      function renderProps() {
+        const body = document.getElementById("propsBody");
+        if (!selectedNodeId || !activeItemId) {
+          body.innerHTML = `<div class="props-empty">ノードを選択すると<br>ここに設定が表示されます</div>`;
+          return;
+        }
+        const item = getItem(activeItemId);
+        const node = getNode(item, selectedNodeId);
+        if (!node) {
+          body.innerHTML = `<div class="props-empty">ノードを選択してください</div>`;
+          return;
+        }
+        body.innerHTML = buildPropsHTML(node, item);
+      }
+
+      function buildPropsHTML(n, item) {
+        const files = item.file || [];
+        const prevOutputs = item.nodes
+          .filter((x) => x.id !== n.id)
+          .map((x) => x.output)
+          .filter(Boolean);
+        let html = `<div style="font-size:12px;font-weight:700;color:${TYPE_COLORS[n.type]};margin-bottom:12px;text-transform:uppercase;letter-spacing:.05em">${TYPE_LABELS[n.type]}</div>`;
+
+        if (n.type === "aggregate") {
+          html += propSelect("入力元の区分", "sourceType", n.id, {
+            "": { label: "-- 選択 --", selected: !n.sourceType },
+            file: { label: "使用データ", selected: n.sourceType === "file" },
+            step: { label: "前のSTEP結果", selected: n.sourceType === "step" },
+          });
+          // input
+          const fileOpts = files.map((f) => ({
+            value: f,
+            label: f,
+            selected: f === n.input,
+          }));
+          html += propSelectOpts("集計するデータ", "input", n.id, [
+            { value: "", label: "-- 選択 --", selected: !n.input },
+            ...fileOpts,
+          ]);
+          // columns
+          const cols = (columnDefs[n.input] || []).map((c) => ({
+            value: c,
+            label: c,
+            selected: c === n.groupBy,
+          }));
+          html += propSelectOpts("グループキー", "groupBy", n.id, [
+            { value: "", label: "-- 選択 --", selected: !n.groupBy },
+            ...cols,
+          ]);
+          const cols2 = (columnDefs[n.input] || []).map((c) => ({
+            value: c,
+            label: c,
+            selected: c === n.target,
+          }));
+          html += propSelectOpts("集計する数値項目", "target", n.id, [
+            { value: "", label: "-- 選択 --", selected: !n.target },
+            ...cols2,
+          ]);
+          const aggOpts = Object.entries(AGGS).map(([v, l]) => ({
+            value: v,
+            label: l,
+            selected: v === n.aggregate,
+          }));
+          html += propSelectOpts("集計方法", "aggregate", n.id, [
+            { value: "", label: "-- 選択 --", selected: !n.aggregate },
+            ...aggOpts,
+          ]);
+          html += propInput(
+            "この集計結果の名前",
+            "output",
+            n.id,
+            n.output,
+            "例：入金累計_集計",
+          );
+        }
+        if (n.type === "formula") {
+          const lopts = prevOutputs.map((o) => ({
+            value: o,
+            label: o,
+            selected: o === n.left,
+          }));
+          html += propSelectOpts("左辺", "left", n.id, [
+            { value: "", label: "-- 選択 --", selected: !n.left },
+            ...lopts,
+          ]);
+          const oops = Object.entries(OPS).map(([v, l]) => ({
+            value: v,
+            label: l,
+            selected: v === n.operator,
+          }));
+          html += propSelectOpts("演算子", "operator", n.id, [
+            { value: "", label: "-- 選択 --", selected: !n.operator },
+            ...oops,
+          ]);
+          const ropts = prevOutputs.map((o) => ({
+            value: o,
+            label: o,
+            selected: o === n.right,
+          }));
+          html += propSelectOpts("右辺", "right", n.id, [
+            { value: "", label: "-- 選択 --", selected: !n.right },
+            ...ropts,
+          ]);
+          html += propInput(
+            "この演算結果の名前",
+            "output",
+            n.id,
+            n.output,
+            "例：未払計上額",
+          );
+        }
+        if (n.type === "filter") {
+          html += propSelect("入力元の区分", "sourceType", n.id, {
+            "": { label: "-- 選択 --", selected: !n.sourceType },
+            file: { label: "使用データ", selected: n.sourceType === "file" },
+            step: { label: "前のSTEP結果", selected: n.sourceType === "step" },
+          });
+          const fileOpts = files.map((f) => ({
+            value: f,
+            label: f,
+            selected: f === n.input,
+          }));
+          html += propSelectOpts("対象データ", "input", n.id, [
+            { value: "", label: "-- 選択 --", selected: !n.input },
+            ...fileOpts,
+          ]);
+          const cols = (columnDefs[n.input] || []).map((c) => ({
+            value: c,
+            label: c,
+            selected: c === n.column,
+          }));
+          html += propSelectOpts("条件項目", "column", n.id, [
+            { value: "", label: "-- 選択 --", selected: !n.column },
+            ...cols,
+          ]);
+          const fops = Object.entries(FOPS).map(([v, l]) => ({
+            value: v,
+            label: l,
+            selected: v === n.condition,
+          }));
+          html += propSelectOpts("条件", "condition", n.id, [
+            { value: "", label: "-- 選択 --", selected: !n.condition },
+            ...fops,
+          ]);
+          html += propInput(
+            "比較値",
+            "value",
+            n.id,
+            n.value,
+            "例：未収、100000",
+          );
+          html += propInput(
+            "抽出結果名",
+            "output",
+            n.id,
+            n.output,
+            "例：未収データ",
+          );
+        }
+        if (n.type === "total") {
+          const topts = prevOutputs.map((o) => ({
+            value: o,
+            label: o,
+            selected: o === n.target,
+          }));
+          html += propSelectOpts("合計する対象", "target", n.id, [
+            { value: "", label: "-- 選択 --", selected: !n.target },
+            ...topts,
+          ]);
+          html += propInput(
+            "この合計結果の名前",
+            "output",
+            n.id,
+            n.output,
+            "例：起票額",
+          );
+        }
+
+        // preview
+        html += `<div class="props-section">処理プレビュー</div>`;
+        html += `<div class="props-preview">${esc(buildNodePreview(n))}</div>`;
+
+        // delete edge section
+        const item2 = getItem(activeItemId);
+        const relEdges = item2.edges.filter(
+          (e) => e.from === n.id || e.to === n.id,
+        );
+        if (relEdges.length) {
+          html += `<div class="props-section">接続</div>`;
+          relEdges.forEach((e) => {
+            const fromN = getNode(item2, e.from),
+              toN = getNode(item2, e.to);
+            if (!fromN || !toN) return;
+            html += `<div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:6px;font-size:12px">
+        <span style="color:var(--muted)">${esc(fromN.output || TYPE_LABELS[fromN.type])} → ${esc(toN.output || TYPE_LABELS[toN.type])}</span>
+        <button class="btn sm danger-o" onclick="deleteEdge('${e.id}')">削除</button>
+      </div>`;
+          });
+        }
+        return html;
+      }
+
+      function propSelect(label, field, nid, opts) {
+        const optHtml = Object.entries(opts)
+          .map(
+            ([v, o]) =>
+              `<option value="${esc(v)}"${o.selected ? " selected" : ""}>${esc(o.label)}</option>`,
+          )
+          .join("");
+        return `<div class="props-field"><label>${label}</label><select onchange="updateNodeField('${nid}','${field}',this.value)">${optHtml}</select></div>`;
+      }
+      function propSelectOpts(label, field, nid, opts) {
+        const optHtml = opts
+          .map(
+            (o) =>
+              `<option value="${esc(o.value)}"${o.selected ? " selected" : ""}>${esc(o.label)}</option>`,
+          )
+          .join("");
+        return `<div class="props-field"><label>${label}</label><select onchange="updateNodeField('${nid}','${field}',this.value)">${optHtml}</select></div>`;
+      }
+      function propInput(label, field, nid, val, ph) {
+        return `<div class="props-field"><label>${label}</label><input type="text" value="${esc(val)}" placeholder="${esc(ph)}" oninput="updateNodeField('${nid}','${field}',this.value)"></div>`;
+      }
+
+      function updateNodeField(nid, field, value) {
+        const item = getItem(activeItemId);
+        const node = getNode(item, nid);
+        if (!node) return;
+        node[field] = value;
+        // cascade reset
+        if (
+          field === "input" &&
+          (node.type === "aggregate" || node.type === "filter")
+        ) {
+          node.groupBy = "";
+          node.target = "";
+          node.column = "";
+        }
+        if (field === "sourceType") {
+          node.input = "";
+          node.groupBy = "";
+          node.target = "";
+          node.column = "";
+        }
+        renderCanvas();
+        renderProps();
+        renderFlowHeader();
+      }
+
+      function buildNodePreview(n) {
+        if (n.type === "aggregate")
+          return `「${n.input || "?"}」の「${n.groupBy || "?"}」ごとに「${n.target || "?"}」を${AGGS[n.aggregate] || "?"}し、「${n.output || "?"}」を作成`;
+        if (n.type === "formula")
+          return `「${n.left || "?"}」 ${OPS[n.operator] || "?"} 「${n.right || "?"}」 ＝ 「${n.output || "?"}」`;
+        if (n.type === "filter")
+          return `「${n.column || "?"}」が「${n.value || "?"}」${FOPS[n.condition] || "?"}のデータを抽出し「${n.output || "?"}」を作成`;
+        if (n.type === "total")
+          return `「${n.target || "?"}」の全体合計を「${n.output || "?"}」として算出`;
+        return "";
+      }
+
+      function deleteEdge(eid) {
+        const item = getItem(activeItemId);
+        item.edges = item.edges.filter((e) => e.id !== eid);
+        renderCanvas();
+        renderProps();
+      }
+
+      /* ═══════════════════════════════════════════════════════
+   META MODAL (add / edit name+files)
+═══════════════════════════════════════════════════════ */
+      function openAddModal() {
+        metaEditId = null;
+        document.getElementById("metaModalTitle").textContent =
+          "業務ロジック追加";
+        document.getElementById("mCode").value = generateNextCode();
+        initMetaBusinessSelect("");
+        buildMetaFileArea([]);
+        document.getElementById("metaModal").classList.add("show");
+      }
+      function openEditMetaModal(id) {
+        const item = getItem(id);
+        if (!item) return;
+        metaEditId = id;
+        document.getElementById("metaModalTitle").textContent =
+          "業務ロジック編集（基本情報）";
+        document.getElementById("mCode").value = item.code;
+        initMetaBusinessSelect(item.name);
+        buildMetaFileArea(item.file || []);
+        document.getElementById("metaModal").classList.add("show");
+      }
+      function closeMetaModal() {
+        document.getElementById("metaModal").classList.remove("show");
+      }
+      function initMetaBusinessSelect(sel) {
+        const s = document.getElementById("mName");
+        s.innerHTML =
+          '<option value="">選択してください</option>' +
+          Object.keys(businessDefs)
+            .map(
+              (n) =>
+                `<option value="${esc(n)}"${n === sel ? " selected" : ""}>${esc(n)}</option>`,
+            )
+            .join("");
+      }
+      function onMetaBusinessChange() {
+        const biz = document.getElementById("mName").value;
+        buildMetaFileArea(businessDefs[biz] || []);
+      }
+      function buildMetaFileArea(files) {
+        const area = document.getElementById("mFileArea");
+        area.innerHTML = "";
+        const biz = document.getElementById("mName").value;
+        const opts = businessDefs[biz] || [];
+        const toShow = files.length ? files : opts.length ? [opts[0]] : [];
+        toShow.forEach((f) => addMetaFileRow(f));
+        if (!toShow.length) addMetaFileRow("");
+      }
+      function addMetaFile() {
+        const biz = document.getElementById("mName").value;
+        const opts = businessDefs[biz] || [];
+        addMetaFileRow("");
+      }
+      function addMetaFileRow(val) {
+        const biz = document.getElementById("mName").value;
+        const opts = businessDefs[biz] || [];
+        const area = document.getElementById("mFileArea");
+        const d = document.createElement("div");
+        d.style.marginBottom = "6px";
+        d.innerHTML = `<select class="input file-sel" style="min-width:unset">
+    <option value="">選択してください</option>
+    ${opts.map((f) => `<option value="${esc(f)}"${f === val ? " selected" : ""}>${esc(f)}</option>`).join("")}
+  </select>`;
+        area.appendChild(d);
+      }
+      function removeMetaFile() {
+        const area = document.getElementById("mFileArea");
+        if (area.children.length <= 1) return;
+        area.removeChild(area.lastElementChild);
+      }
+      function getMetaFiles() {
+        return [...document.querySelectorAll(".file-sel")]
+          .map((s) => s.value)
+          .filter(Boolean);
+      }
+      function saveMetaAndOpen() {
+        const name = document.getElementById("mName").value.trim();
+        const files = getMetaFiles();
+        if (!name) {
+          alert("業務名を選択してください。");
+          return;
+        }
+        if (metaEditId) {
+          const item = getItem(metaEditId);
+          item.name = name;
+          item.file = files;
+          renderList();
+          renderFlowHeader();
+          closeMetaModal();
+          selectItem(metaEditId);
+          showToast("✅ 基本情報を更新しました", "success");
+        } else {
+          const code = generateNextCode();
+          const newItem = {
+            id: nextId++,
+            code,
+            name,
+            file: files,
+            nodes: [],
+            edges: [],
+          };
+          logicData.push(newItem);
+          renderList();
+          closeMetaModal();
+          selectItem(newItem.id);
+          showToast(
+            "✅ 業務ロジックを追加しました。フローを定義してください。",
+            "success",
+          );
+        }
+      }
+
+      /* ═══════════════════════════════════════════════════════
+   SAVE
+═══════════════════════════════════════════════════════ */
+      function saveCurrentFlow() {
+        if (!activeItemId) return;
+        const item = getItem(activeItemId);
+        if (!item.nodes.length) {
+          showToast("⚠ ステップが未設定です", "danger");
+          return;
+        }
+        // compile
+        item.compiledLogic = compileFlow(item);
+        item.logic = buildFlowText(item);
+        renderList();
+        renderFlowHeader();
+        showToast("✅ 保存しました", "success");
+      }
+      function compileFlow(item) {
+        return item.nodes
+          .map((n) => {
+            if (n.type === "aggregate")
+              return {
+                action: "aggregate",
+                sourceType: n.sourceType,
+                source: n.input,
+                groupKeys: [n.groupBy],
+                valueColumn: n.target,
+                aggregateFunction: (n.aggregate || "").toLowerCase(),
+                resultName: n.output,
+              };
+            if (n.type === "formula")
+              return {
+                action: "formula",
+                left: n.left,
+                operator: n.operator,
+                right: n.right,
+                resultName: n.output,
+              };
+            if (n.type === "filter")
+              return {
+                action: "filter",
+                sourceType: n.sourceType,
+                source: n.input,
+                condition: {
+                  column: n.column,
+                  operator: n.condition,
+                  value: n.value,
+                },
+                resultName: n.output,
+              };
+            if (n.type === "total")
+              return {
+                action: "total",
+                target: n.target,
+                resultName: n.output,
+              };
+            return null;
+          })
+          .filter(Boolean);
+      }
+      function buildFlowText(item) {
+        return item.nodes.map((n, i) => buildNodePreview(n)).join("\n");
+      }
+
+      /* ═══════════════════════════════════════════════════════
+   DETAIL MODAL
+═══════════════════════════════════════════════════════ */
+      function openDetailModal(id) {
+        const item = getItem(id);
+        if (!item) return;
+        const stepsHtml =
+          item.nodes
+            .map(
+              (n, i) =>
+                `<div style="font-size:12px;margin-bottom:4px">STEP${i + 1}：${buildNodePreview(n)}</div>`,
+            )
+            .join("") || "（未設定）";
+        document.getElementById("detailBody").innerHTML = `
+    <div class="detail-row"><div class="detail-label">コード</div><div class="detail-value mono">${esc(item.code)}</div></div>
+    <div class="detail-row"><div class="detail-label">業務名</div><div class="detail-value">${esc(item.name)}</div></div>
+    <div class="detail-row"><div class="detail-label">ステップ数</div><div class="detail-value">${item.nodes.length}ステップ</div></div>
+    <div class="detail-row"><div class="detail-label">処理ロジック</div><div class="detail-value">${stepsHtml}</div></div>
+    <div class="detail-row"><div class="detail-label">使用データ</div><div class="detail-value">${esc((item.file || []).join(", ") || "—")}</div></div>
+    <div class="detail-row"><div class="detail-label">システム実行用ロジック</div><div class="detail-value mono">${esc(JSON.stringify(item.compiledLogic || [], null, 2))}</div></div>
+  `;
+        document.getElementById("detailModal").classList.add("show");
+      }
+      function closeDetailModal() {
+        document.getElementById("detailModal").classList.remove("show");
+      }
+      document.getElementById("detailModal").addEventListener("click", (e) => {
+        if (e.target === e.currentTarget) closeDetailModal();
+      });
+
+      /* ═══════════════════════════════════════════════════════
+   DELETE MODAL
+═══════════════════════════════════════════════════════ */
+      function openDeleteModal(id) {
+        const item = getItem(id);
+        if (!item) return;
+        deleteTargetId = id;
+        document.getElementById("delCode").textContent = item.code;
+        document.getElementById("delName").textContent = item.name;
+        document.getElementById("deleteModal").classList.add("show");
+      }
+      function closeDeleteModal() {
+        document.getElementById("deleteModal").classList.remove("show");
+        deleteTargetId = null;
+      }
+      function doDelete() {
+        if (!deleteTargetId) return;
+        logicData = logicData.filter((d) => d.id !== deleteTargetId);
+        if (activeItemId === deleteTargetId) {
+          activeItemId = null;
+          selectedNodeId = null;
+          document.getElementById("flowNodes").innerHTML = "";
+          document
+            .getElementById("flowCanvas")
+            .getContext("2d")
+            .clearRect(0, 0, 9999, 9999);
+          renderFlowHeader();
+          renderProps();
+          document.getElementById("canvasHelp").style.display = "";
+          document.getElementById("palette").style.display = "none";
+        }
+        closeDeleteModal();
+        renderList();
+        showToast("🗑 削除しました", "danger");
+      }
+
+      /* ═══════════════════════════════════════════════════════
+   RESIZE → redraw edges
+═══════════════════════════════════════════════════════ */
+      window.addEventListener("resize", () => {
+        if (activeItemId) drawEdges(getItem(activeItemId));
+      });
+
+      /* ═══════════════════════════════════════════════════════
+   INIT
+═══════════════════════════════════════════════════════ */
+      renderList();
+    </script>
+  </body>
+</html>
